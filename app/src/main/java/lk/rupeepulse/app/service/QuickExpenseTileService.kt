@@ -1,5 +1,6 @@
 package lk.rupeepulse.app.service
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -54,6 +55,7 @@ class QuickExpenseTileService : TileService() {
         }
 
     @Suppress("DEPRECATION")
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun collapse(
         launch: Intent,
         pending: PendingIntent,
