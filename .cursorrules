@@ -1,0 +1,17 @@
+# RupeePulse
+
+Local-first ledger. Money is Long cents. `core/parser/` and `core/domain/search/` stay free of Android imports.
+
+## Zero-trust local security
+
+- Never add `android.permission.INTERNET`. The manifest strips it with `tools:node="remove"`, including permissions merged from libraries. The app stays air-gapped.
+- The Room database is SQLCipher. The 32-byte passphrase is wrapped by an Android Keystore AES-256 key (StrongBox when the device has it, TEE otherwise) and stored in encrypted DataStore via security-crypto. Do not log, hardcode, or commit the passphrase.
+- `MainActivity` keeps `WindowManager.LayoutParams.FLAG_SECURE` for the whole session so screenshots, screen recording, and Recents thumbnails stay blocked.
+- When biometric lock is on, prompt on launch and lock again on `ON_STOP`.
+- A shake hides balances (`LKR ••••••`). A pasted bank alert clears the clipboard 30 seconds after `PasteSmsUseCase` reads it.
+
+## Zero-AI deterministic core
+
+- Do not add AI or LLM SDKs, ML inference libraries (including ML Kit), Firebase, or cloud APIs.
+- Do not add HTTP clients (Retrofit, OkHttp, Ktor) or `android.permission.INTERNET`.
+- Parsing, categorization, natural search, and bill detection stay 100% deterministic Kotlin and SQLite. Receipt photos stay on device; amounts are entered on the keypad, not inferred by a model.

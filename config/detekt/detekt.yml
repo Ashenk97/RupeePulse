@@ -1,0 +1,104 @@
+build:
+  maxIssues: 0
+
+config:
+  validation: true
+  warningsAsErrors: false
+  checkExhaustiveness: false
+
+console-reports:
+  active: true
+  exclude:
+    - 'ProjectStatisticsReport'
+    - 'ComplexityReport'
+    - 'NotificationReport'
+    - 'FileBasedFindingsReport'
+
+complexity:
+  LongParameterList:
+    active: true
+    functionThreshold: 6
+    constructorThreshold: 7
+    ignoreDefaultParameters: false
+    ignoreDataClasses: true
+    # 1.23.8 skips parameters that carry the annotation. It cannot skip the
+    # function itself, so existing @Composable signatures live in baseline.xml.
+    ignoreAnnotatedParameter:
+      - 'Composable'
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated:
+      - 'Composable'
+      - 'Preview'
+
+style:
+  ForbiddenImport:
+    active: true
+    imports:
+      - value: 'android.*'
+        reason: 'core/parser and core/domain/search stay free of the Android framework.'
+      - value: 'androidx.*'
+        reason: 'core/parser and core/domain/search stay free of AndroidX.'
+    includes:
+      - '**/core/parser/**'
+      - '**/core/domain/search/**'
+  ForbiddenMethodCall:
+    active: true
+    # src/main covers parser, domain, and database, and also blocks debug logs in the UI.
+    includes:
+      - '**/src/main/**'
+    methods:
+      - value: 'kotlin.text.toDouble'
+        reason: 'Parse money with java.math.BigDecimal into Long cents.'
+      - value: 'kotlin.text.toDoubleOrNull'
+        reason: 'Parse money with java.math.BigDecimal into Long cents.'
+      - value: 'kotlin.text.toFloat'
+        reason: 'Parse money with java.math.BigDecimal into Long cents.'
+      - value: 'kotlin.text.toFloatOrNull'
+        reason: 'Parse money with java.math.BigDecimal into Long cents.'
+      - value: 'android.util.Log.d'
+        reason: 'Debug logs are stripped in release and must not be added.'
+      - value: 'android.util.Log.v'
+        reason: 'Verbose logs are stripped in release and must not be added.'
+      - value: 'kotlin.io.println'
+        reason: 'Do not write ledger data to standard out.'
+  MagicNumber:
+    active: true
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/jsTest/**'
+      - '**/iosTest/**'
+      - '**/*.kts'
+    ignoreNumbers:
+      - '-1'
+      - '0'
+      - '1'
+      - '2'
+    ignoreHashCodeFunction: true
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: false
+    ignoreConstantDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+    ignoreNamedArgument: true
+    ignoreEnums: true
+    ignoreRanges: true
+    ignoreExtensionFunctions: true
+  WildcardImport:
+    active: true
+    excludeImports: []
+  # ktlint enforces the 120-column limit. Detekt counts some wrapped lines differently.
+  MaxLineLength:
+    active: false
+
+rupeepulse:
+  active: true
+  NoFloatingPointMoney:
+    active: true

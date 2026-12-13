@@ -1,0 +1,106 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Unit tests, lint, debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Security and manifest guardrail
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          manifest="app/src/main/AndroidManifest.xml"
+          parser="app/src/main/java/lk/rupeepulse/app/core/parser"
+          domain="app/src/main/java/lk/rupeepulse/app/core/domain"
+          airgap_strip='android:name="android.permission.INTERNET" tools:node="remove"'
+
+          echo "Checking manifest permissions"
+          if grep -n "android.permission.READ_SMS" "$manifest"; then
+            echo "::error::AndroidManifest.xml must not contain android.permission.READ_SMS"
+            exit 1
+          fi
+
+          internet_hits="$(grep -n "android.permission.INTERNET" "$manifest" || true)"
+          if [ -z "$internet_hits" ]; then
+            echo "::error::AndroidManifest.xml must keep the INTERNET strip (tools:node=\"remove\") so a library cannot merge the permission back in"
+            exit 1
+          fi
+          while IFS= read -r hit; do
+            case "$hit" in
+              *"$airgap_strip"*) ;;
+              *)
+                echo "::error::Forbidden INTERNET grant. Only the tools:node=\"remove\" strip is allowed: $hit"
+                exit 1
+                ;;
+            esac
+          done <<< "$internet_hits"
+
+          echo "Checking for banned AI and network libraries"
+          if grep -RInE 'mlkit|firebase|retrofit|okhttp|ktor' app/build.gradle.kts gradle/libs.versions.toml; then
+            echo "::error::AI, ML Kit, Firebase, and HTTP clients are banned"
+            exit 1
+          fi
+
+          echo "Checking core/parser for Android imports"
+          if grep -RInE --include='*.kt' --include='*.java' \
+            '^[[:space:]]*import[[:space:]]+android\.|^[[:space:]]*import[[:space:]]+androidx\.' \
+            "$parser"; then
+            echo "::error::core/parser must not import android or androidx"
+            exit 1
+          fi
+
+          echo "Checking parser and domain for binary money conversions"
+          float_hits="$(grep -RInE --include='*.kt' --include='*.java' \
+            '\.(toDouble|toFloat)\(' "$parser" "$domain" || true)"
+          # goalRingFraction divides two Long cent values into a 0..1 draw ratio. It is not an amount.
+          money_hits="$(printf '%s\n' "$float_hits" \
+            | grep -v 'savedAmountCents.toFloat() / targetAmountCents.toFloat()' \
+            | grep -v '^$' || true)"
+          if [ -n "$money_hits" ]; then
+            printf '%s\n' "$money_hits"
+            echo "::error::core/parser and core/domain must parse money with BigDecimal into Long cents, not toDouble() or toFloat()"
+            exit 1
+          fi
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Test, lint, and assemble debug
+        run: chmod +x ./gradlew && ./gradlew testDebugUnitTest lintDebug assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload JUnit HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-html-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore

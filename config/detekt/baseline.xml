@@ -1,0 +1,200 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BackupExportManager.kt$escaped.any { it == ',' || it == '"' || it == '\n' || it == '\r' }</ID>
+    <ID>CyclomaticComplexMethod:ManualTransactionSheet.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun ManualTransactionSheet( initialType: TransactionType, onDismiss: () -&gt; Unit, viewModel: ManualTransactionViewModel = hiltViewModel(), )</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreen.kt$@Composable fun SettingsScreen( onOpenSubscriptions: () -&gt; Unit = {}, viewModel: SettingsViewModel = hiltViewModel(), )</ID>
+    <ID>CyclomaticComplexMethod:SplitExpenseSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SplitExpenseSheet( transaction: TransactionEntity, onDismiss: () -&gt; Unit, viewModel: SplitExpenseViewModel = hiltViewModel(), )</ID>
+    <ID>CyclomaticComplexMethod:TransactionDetailSheet.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun TransactionDetailSheet( transactionId: Long, onDismiss: () -&gt; Unit, viewModel: TransactionDetailViewModel = hiltViewModel(), )</ID>
+    <ID>CyclomaticComplexMethod:TransactionsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun TransactionsScreen( onOpenTransaction: (Long) -&gt; Unit, onAdd: () -&gt; Unit, onPaste: () -&gt; Unit, viewModel: TransactionsViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:AddAccountScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun AddAccountScreen( onBack: () -&gt; Unit, viewModel: AddAccountViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:CashflowPulseChart.kt$@Composable fun CashflowPulseChart( points: List&lt;Long&gt;, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:CreditCardDetailCard.kt$@Composable fun CreditCardDetailCard( bankCode: String, maskedSuffix: String, balanceCents: Long, cycle: CreditCycle?, onLogPayment: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:DashboardScreen.kt$@Composable fun TransactionRow( transaction: TransactionRowUi, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:DashboardScreen.kt$@Composable internal fun DashboardContent( state: DashboardUiState, onDismissPermission: () -&gt; Unit, onGrantAccess: () -&gt; Unit, onAddAccount: () -&gt; Unit, onAddExpense: () -&gt; Unit, onPasteSms: () -&gt; Unit, onTransfer: () -&gt; Unit, onTransaction: (Long) -&gt; Unit, onToggleHideBalances: () -&gt; Unit = {}, onLogCardPayment: (Long) -&gt; Unit = {}, onDismissPayday: () -&gt; Unit = {}, goals: @Composable () -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:DashboardScreen.kt$@Composable private fun HeroBalanceCard( liquidCents: Long, creditUtilizedCents: Long, incomeCents: Long, expenseCents: Long, owedToMeCents: Long, pulse: List&lt;Long&gt;, onToggleHideBalances: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:DashboardViewModelTest.kt$DashboardViewModelTest$private fun viewModel( accounts: List&lt;AccountEntity&gt;, cashflow: MonthlyCashflow, window: MonthWindow, ): DashboardViewModel</ID>
+    <ID>LongMethod:EditCategoryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun EditCategoryScreen( onBack: () -&gt; Unit, viewModel: EditCategoryViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:ManualTransactionSheet.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun ManualTransactionSheet( initialType: TransactionType, onDismiss: () -&gt; Unit, viewModel: ManualTransactionViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:PasteSmsDialog.kt$@Composable fun PasteSmsDialog( onDismiss: () -&gt; Unit, viewModel: PasteSmsViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:PasteSmsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PasteSmsScreen( onBack: () -&gt; Unit, viewModel: PasteSmsViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:RupeePulseNavHost.kt$@Composable fun RupeePulseNavHost( navController: NavHostController, onToggleHideBalances: () -&gt; Unit, widgetOpen: WidgetOpen?, widgetTicket: Int, )</ID>
+    <ID>LongMethod:RupeePulseWidget.kt$@Composable private fun RupeePulseWidgetContent(snapshot: WidgetSnapshot)</ID>
+    <ID>LongMethod:SavingsGoalsSection.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable private fun NewGoalSheet( accounts: List&lt;Pair&lt;Long, String&gt;&gt;, onDismiss: () -&gt; Unit, onCreate: (String, Long, Int?, Long?) -&gt; Unit, )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsScreen( onOpenSubscriptions: () -&gt; Unit = {}, viewModel: SettingsViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@Composable private fun AccountEditor( account: SettingsAccount, onDismiss: () -&gt; Unit, onSave: (String, Long, Long?, Boolean, Int?, Int?) -&gt; Unit, )</ID>
+    <ID>LongMethod:SplitExpenseSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SplitExpenseSheet( transaction: TransactionEntity, onDismiss: () -&gt; Unit, viewModel: SplitExpenseViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:SriLankanBankParserTest.kt$SriLankanBankParserTest.Companion$@JvmStatic fun successfulParses(): List&lt;ParseCase&gt;</ID>
+    <ID>LongMethod:TransactionDetailSheet.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun TransactionDetailSheet( transactionId: Long, onDismiss: () -&gt; Unit, viewModel: TransactionDetailViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:TransactionIngestionRepository.kt$TransactionIngestionRepository$private suspend fun record( parsed: ParsedTransaction, source: TransactionSource, ): IngestionOutcome</ID>
+    <ID>LongMethod:TransactionsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun TransactionsScreen( onOpenTransaction: (Long) -&gt; Unit, onAdd: () -&gt; Unit, onPaste: () -&gt; Unit, viewModel: TransactionsViewModel = hiltViewModel(), )</ID>
+    <ID>LongParameterList:CreditCardCycleCalculator.kt$( today: LocalDate, statementDay: Int?, dueDay: Int?, balanceCents: Long, creditLimitCents: Long?, unbilledCents: Long, statementBalanceCents: Long, )</ID>
+    <ID>LongParameterList:CreditCardDetailCard.kt$( bankCode: String, maskedSuffix: String, balanceCents: Long, cycle: CreditCycle?, onLogPayment: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:DashboardScreen.kt$( liquidCents: Long, creditUtilizedCents: Long, incomeCents: Long, expenseCents: Long, owedToMeCents: Long, pulse: List&lt;Long&gt;, onToggleHideBalances: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:DashboardScreen.kt$( onAddAccount: () -&gt; Unit, onAddExpense: () -&gt; Unit, onPasteSms: () -&gt; Unit, onTransfer: () -&gt; Unit, onTransaction: (Long) -&gt; Unit, onToggleHideBalances: () -&gt; Unit, viewModel: DashboardViewModel = hiltViewModel(), )</ID>
+    <ID>LongParameterList:DashboardScreen.kt$( state: DashboardUiState, onDismissPermission: () -&gt; Unit, onGrantAccess: () -&gt; Unit, onAddAccount: () -&gt; Unit, onAddExpense: () -&gt; Unit, onPasteSms: () -&gt; Unit, onTransfer: () -&gt; Unit, onTransaction: (Long) -&gt; Unit, onToggleHideBalances: () -&gt; Unit = {}, onLogCardPayment: (Long) -&gt; Unit = {}, onDismissPayday: () -&gt; Unit = {}, goals: @Composable () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:DashboardViewModel.kt$( accounts: List&lt;AccountEntity&gt;, cashflow: MonthlyCashflow, recent: List&lt;TransactionEntity&gt;, categories: List&lt;CategoryEntity&gt;, now: Long, accessGranted: Boolean?, permissionDismissed: Boolean, owedToMeCents: Long = 0, reimbursedExpenseCents: Long = 0, reimbursementIncomeCents: Long = 0, cycles: Map&lt;Long, CreditCycle&gt; = emptyMap(), paydayAmountCents: Long? = null, history: List&lt;TransactionEntity&gt; = emptyList(), zone: ZoneId = ZoneId.systemDefault(), )</ID>
+    <ID>LongParameterList:DashboardViewModel.kt$DashboardViewModel$( accountDao: AccountDao, transactionDao: TransactionDao, private val categoryDao: CategoryDao, splitDao: SplitDao, private val editor: LedgerEditor, private val clock: AppClock, private val paydayStore: PaydayPromptStore, )</ID>
+    <ID>LongParameterList:LedgerEditor.kt$LedgerEditor$( type: TransactionType, amountCents: Long, accountId: Long, counterAccountId: Long?, timestamp: Long, reverse: Boolean = false, )</ID>
+    <ID>LongParameterList:OledEmptyState.kt$( illustration: @Composable () -&gt; Unit, title: String, subtitle: String, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:ParseKit.kt$( bankCode: String, accountSuffix: String, isCard: Boolean, direction: String, merchantRaw: String, currencyToken: String, amountToken: String, body: String, rawBody: String, timestamp: Long, )</ID>
+    <ID>LongParameterList:SettingsViewModel.kt$SettingsViewModel$( id: Long, displayName: String, balanceCents: Long, creditLimitCents: Long?, archived: Boolean, statementDay: Int?, dueDay: Int?, )</ID>
+    <ID>LongParameterList:SettingsViewModel.kt$SettingsViewModel$( private val accountDao: AccountDao, private val categoryDao: CategoryDao, private val merchantRuleDao: MerchantRuleDao, private val privacy: PrivacyPreferences, private val rates: ExchangeRateStore, private val backup: BackupExportManager, private val keys: DatabaseKeyManager, private val ingestion: TransactionIngestionRepository, private val clock: AppClock, )</ID>
+    <ID>LongParameterList:SeylanParserRule.kt$SeylanParserRule$( match: MatchResult, isCard: Boolean, direction: String, body: String, rawBody: String, timestamp: Long, )</ID>
+    <ID>LongParameterList:SriLankanBankParserTest.kt$ParseCase$( val name: String, val body: String, val bankCode: String, val accountSuffix: String, val accountTypeHint: AccountType, val type: TransactionType, val amountCents: Long, val currency: String, val merchantRaw: String, val reportedBalanceCents: Long?, val senderId: String, )</ID>
+    <ID>LongParameterList:SriLankanBankParserTest.kt$SriLankanBankParserTest.Companion$( name: String, body: String, bankCode: String, accountSuffix: String, accountTypeHint: AccountType, type: TransactionType, amountCents: Long, merchantRaw: String, reportedBalanceCents: Long?, currency: String = "LKR", senderId: String = "", )</ID>
+    <ID>LongParameterList:TransactionDao.kt$TransactionDao$( id: Long, merchantClean: String, note: String?, accountId: Long, categoryId: Long?, counterAccountId: Long?, )</ID>
+    <ID>LongParameterList:TransactionDetailSheet.kt$TransactionDetailViewModel$( private val transactionDao: TransactionDao, private val editor: LedgerEditor, private val splitManager: SplitManager, accountDao: AccountDao, categoryDao: CategoryDao, splitDao: SplitDao, private val storage: ReceiptStorageManager, )</ID>
+    <ID>LongParameterList:TransactionIngestionRepository.kt$TransactionIngestionRepository$( private val transactionRunner: TransactionRunner, private val accountDao: AccountDao, private val categoryDao: CategoryDao, private val transactionDao: TransactionDao, private val merchantRuleDao: MerchantRuleDao, private val parser: SriLankanBankParser, private val currencyConverter: CurrencyConverter, private val merchantCategorizer: MerchantCategorizer, private val recurringDetector: RecurringDetector, private val paydayStore: PaydayPromptStore, @ApplicationContext private val context: Context, )</ID>
+    <ID>LongParameterList:TransactionsLedgerTest.kt$TransactionsLedgerTest$( id: Long, type: TransactionType, amount: Long, merchant: String, note: String?, timestamp: Long, )</ID>
+    <ID>LongParameterList:TransactionsViewModel.kt$( query: String, today: LocalDate, zone: ZoneId, categories: List&lt;CategoryEntity&gt;, transactions: List&lt;TransactionEntity&gt;, ruleKeywords: List&lt;String&gt;, )</ID>
+    <ID>LongParameterList:TransactionsViewModel.kt$( transactions: List&lt;TransactionEntity&gt;, accounts: List&lt;AccountEntity&gt;, categories: List&lt;CategoryEntity&gt;, filter: TransactionsFilter, zone: ZoneId, today: LocalDate, ruleKeywords: List&lt;String&gt; = emptyList(), )</ID>
+    <ID>LongParameterList:TransactionsViewModel.kt$TransactionsViewModel$( transactionDao: TransactionDao, accountDao: AccountDao, categoryDao: CategoryDao, merchantRuleDao: MerchantRuleDao, private val editor: LedgerEditor, private val backup: BackupExportManager, private val clock: AppClock, )</ID>
+    <ID>LongParameterList:WidgetSnapshot.kt$( accounts: List&lt;AccountEntity&gt;, categories: List&lt;CategoryEntity&gt;, debits: List&lt;MonthlyDebit&gt;, today: LocalDate, zone: ZoneId, hidden: Boolean, )</ID>
+    <ID>LoopWithTooManyJumpStatements:RecurringDetector.kt$for</ID>
+    <ID>MagicNumber:AirGapProbe.kt$16</ID>
+    <ID>MagicNumber:AirGapProbe.kt$33</ID>
+    <ID>MagicNumber:BackupExportManager.kt$100</ID>
+    <ID>MagicNumber:BankCardDeck.kt$100</ID>
+    <ID>MagicNumber:BankCardDeck.kt$100f</ID>
+    <ID>MagicNumber:BankCardDeck.kt$4</ID>
+    <ID>MagicNumber:BankSmsPreset.kt$BankSmsPreset$100</ID>
+    <ID>MagicNumber:BankSmsPreset.kt$BankSmsPreset$185_000</ID>
+    <ID>MagicNumber:BankSmsPreset.kt$BankSmsPreset$1_000</ID>
+    <ID>MagicNumber:BankSmsPreset.kt$BankSmsPreset$3_450</ID>
+    <ID>MagicNumber:BankSmsPreset.kt$BankSmsPreset$400</ID>
+    <ID>MagicNumber:BankSmsPreset.kt$BankSmsPreset$6_200</ID>
+    <ID>MagicNumber:BankSmsPreset.kt$BankSmsPreset$900</ID>
+    <ID>MagicNumber:BillReminderWorker.kt$BillReminderWorker$33</ID>
+    <ID>MagicNumber:BiometricLockManager.kt$BiometricLockManager$30</ID>
+    <ID>MagicNumber:BudgetsScreen.kt$100</ID>
+    <ID>MagicNumber:BudgetsScreen.kt$16</ID>
+    <ID>MagicNumber:BudgetsScreen.kt$6</ID>
+    <ID>MagicNumber:BudgetsScreen.kt$8</ID>
+    <ID>MagicNumber:BudgetsViewModel.kt$100</ID>
+    <ID>MagicNumber:BudgetsViewModel.kt$75</ID>
+    <ID>MagicNumber:BudgetsViewModel.kt$95</ID>
+    <ID>MagicNumber:ClipboardImportBanner.kt$50</ID>
+    <ID>MagicNumber:CreditCardCycleCalculator.kt$100</ID>
+    <ID>MagicNumber:CreditCardCycleCalculator.kt$28</ID>
+    <ID>MagicNumber:CreditCardCycleCalculator.kt$30</ID>
+    <ID>MagicNumber:CreditCardCycleCalculator.kt$70</ID>
+    <ID>MagicNumber:CreditCardDetailCard.kt$100</ID>
+    <ID>MagicNumber:DashboardScreen.kt$16</ID>
+    <ID>MagicNumber:DashboardScreen.kt$6</ID>
+    <ID>MagicNumber:DashboardScreen.kt$8</ID>
+    <ID>MagicNumber:DashboardScreen.kt$8_421_050</ID>
+    <ID>MagicNumber:DashboardViewModel.kt$24</ID>
+    <ID>MagicNumber:DashboardViewModel.kt$60</ID>
+    <ID>MagicNumber:DashboardViewModel.kt$60_000</ID>
+    <ID>MagicNumber:DatabaseKeyManager.kt$DatabaseKeyManager$256</ID>
+    <ID>MagicNumber:DatabaseSeeder.kt$DatabaseSeeder$3</ID>
+    <ID>MagicNumber:DatabaseSeeder.kt$DatabaseSeeder$4</ID>
+    <ID>MagicNumber:DatabaseSeeder.kt$DatabaseSeeder$5</ID>
+    <ID>MagicNumber:EditCategoryScreen.kt$100</ID>
+    <ID>MagicNumber:EditCategoryScreen.kt$16</ID>
+    <ID>MagicNumber:EditCategoryScreen.kt$6</ID>
+    <ID>MagicNumber:EditCategoryScreen.kt$8</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.16f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.18f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.1f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.22f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.28f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.32f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.34f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.38f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.42f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.46f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.5f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.62f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.72f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$0.7f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$10f</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$150.0</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$3</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$36.0</ID>
+    <ID>MagicNumber:EmptyStateIllustrations.kt$8f</ID>
+    <ID>MagicNumber:ManualTransactionSheet.kt$100</ID>
+    <ID>MagicNumber:MoneyFormat.kt$100</ID>
+    <ID>MagicNumber:NaturalQueryParser.kt$NaturalQueryParser$100</ID>
+    <ID>MagicNumber:NaturalQueryParser.kt$NaturalQueryParser$3</ID>
+    <ID>MagicNumber:OledEmptyState.kt$50</ID>
+    <ID>MagicNumber:PlaintextDatabaseMigrator.kt$PlaintextDatabaseMigrator$16</ID>
+    <ID>MagicNumber:PulseNotificationListener.kt$100</ID>
+    <ID>MagicNumber:PulseNotificationListener.kt$PulseNotificationListener$33</ID>
+    <ID>MagicNumber:ReceiptCapture.kt$5f</ID>
+    <ID>MagicNumber:ReceiptOcrExtractor.kt$100</ID>
+    <ID>MagicNumber:ReceiptOcrExtractor.kt$3</ID>
+    <ID>MagicNumber:ReceiptOcrExtractor.kt$7</ID>
+    <ID>MagicNumber:RecurringDetector.kt$100</ID>
+    <ID>MagicNumber:RecurringDetector.kt$30</ID>
+    <ID>MagicNumber:RecurringDetector.kt$7</ID>
+    <ID>MagicNumber:RecurringDetector.kt$85</ID>
+    <ID>MagicNumber:SavingsGoalsSection.kt$12</ID>
+    <ID>MagicNumber:SavingsGoalsSection.kt$16</ID>
+    <ID>MagicNumber:SavingsGoalsSection.kt$24</ID>
+    <ID>MagicNumber:SavingsGoalsSection.kt$6</ID>
+    <ID>MagicNumber:SavingsGoalsSection.kt$700</ID>
+    <ID>MagicNumber:SavingsGoalsSection.kt$8</ID>
+    <ID>MagicNumber:ShakeDetector.kt$ShakeDetector$3</ID>
+    <ID>MagicNumber:SplitExpenseSheet.kt$100</ID>
+    <ID>MagicNumber:TransactionsScreen.kt$50</ID>
+    <ID>MatchingDeclarationName:AddAccountScreen.kt$AddAccountViewModel : ViewModel</ID>
+    <ID>MatchingDeclarationName:CashflowRibbon.kt$LiquidMovement</ID>
+    <ID>MatchingDeclarationName:ManualTransactionSheet.kt$ManualTransactionViewModel : ViewModel</ID>
+    <ID>MatchingDeclarationName:PasteSmsScreen.kt$PasteSmsViewModel : ViewModel</ID>
+    <ID>MatchingDeclarationName:WidgetLinks.kt$WidgetOpen</ID>
+    <ID>MayBeConst:ComBankParserRule.kt$ComBankParserRule$private val currencyAmount = """(?&lt;currency&gt;lkr|rs\.?|usd|eur|gbp|sgd|aud)\s*(?&lt;amount&gt;[0-9][0-9,]*(?:\.[0-9]{1,2})?)"""</ID>
+    <ID>MayBeConst:FrimiParserRule.kt$FrimiParserRule$private val currencyAmount = """(?&lt;currency&gt;lkr|rs\.?|usd|eur|gbp|sgd|aud)\s*(?&lt;amount&gt;[0-9][0-9,]*(?:\.[0-9]{1,2})?)"""</ID>
+    <ID>MayBeConst:HnbParserRule.kt$HnbParserRule$private val currencyAmount = """(?&lt;currency&gt;lkr|rs\.?|usd|eur|gbp|sgd|aud)\s*(?&lt;amount&gt;[0-9][0-9,]*(?:\.[0-9]{1,2})?)"""</ID>
+    <ID>MayBeConst:NtbParserRule.kt$NtbParserRule$private val currencyAmount = """(?&lt;currency&gt;lkr|rs\.?|usd|eur|gbp|sgd|aud)\s*(?&lt;amount&gt;[0-9][0-9,]*(?:\.[0-9]{1,2})?)"""</ID>
+    <ID>MayBeConst:SampathParserRule.kt$SampathParserRule$private val currencyAmount = """(?&lt;currency&gt;lkr|rs\.?|usd|eur|gbp|sgd|aud)\s*(?&lt;amount&gt;[0-9][0-9,]*(?:\.[0-9]{1,2})?)"""</ID>
+    <ID>MayBeConst:SeylanParserRule.kt$SeylanParserRule$private val currencyAmount = """(?&lt;currency&gt;lkr|rs\.?|usd|eur|gbp|sgd|aud)\s*(?&lt;amount&gt;[0-9][0-9,]*(?:\.[0-9]{1,2})?)"""</ID>
+    <ID>ReturnCount:AmountCents.kt$fun parseAmountCents(raw: String): Long?</ID>
+    <ID>ReturnCount:BankCodes.kt$BankCodes$fun fromContext( senderId: String, body: String, ): String</ID>
+    <ID>ReturnCount:ClipboardBankDetector.kt$ClipboardBankDetector$suspend fun offer( raw: String, now: Long = System.currentTimeMillis(), ): BankClipboardOffer?</ID>
+    <ID>ReturnCount:ClipboardImportBanner.kt$private fun clipboardText(context: Context): String?</ID>
+    <ID>ReturnCount:ComBankParserRule.kt$ComBankParserRule$override fun tryParse( body: String, timestamp: Long, senderId: String, rawBody: String, ): ParsedTransaction?</ID>
+    <ID>ReturnCount:CurrencyConverter.kt$PreferenceExchangeRateStore$override suspend fun lkrPerUnit(currency: String): BigDecimal</ID>
+    <ID>ReturnCount:CurrencyConverter.kt$PreferenceExchangeRateStore$private suspend fun decodeRate( code: String, stored: String?, ): BigDecimal?</ID>
+    <ID>ReturnCount:DatabaseKeyManager.kt$DatabaseKeyManager$private fun wrappingKey(): SecretKey</ID>
+    <ID>ReturnCount:FrimiParserRule.kt$FrimiParserRule$override fun tryParse( body: String, timestamp: Long, senderId: String, rawBody: String, ): ParsedTransaction?</ID>
+    <ID>ReturnCount:GenericSlBankParserRule.kt$GenericSlBankParserRule$override fun tryParse( body: String, timestamp: Long, senderId: String, rawBody: String, ): ParsedTransaction?</ID>
+    <ID>ReturnCount:HnbParserRule.kt$HnbParserRule$override fun tryParse( body: String, timestamp: Long, senderId: String, rawBody: String, ): ParsedTransaction?</ID>
+    <ID>ReturnCount:NaturalQueryParser.kt$NaturalQueryParser$private fun takeAmount(text: String): AmountHit</ID>
+    <ID>ReturnCount:NaturalQueryParser.kt$NaturalQueryParser$private fun toCents( number: String, thousands: Boolean, ): Long?</ID>
+    <ID>ReturnCount:NtbParserRule.kt$NtbParserRule$override fun tryParse( body: String, timestamp: Long, senderId: String, rawBody: String, ): ParsedTransaction?</ID>
+    <ID>ReturnCount:PaydayRuleEngine.kt$PaydayRuleEngine$fun isPayday( type: TransactionType, amountCents: Long, merchantRaw: String, merchantClean: String, ): Boolean</ID>
+    <ID>ReturnCount:PaydayRuleEngine.kt$fun requiredMonthlyCents( savedAmountCents: Long, targetAmountCents: Long, targetDateMillis: Long?, today: LocalDate, zone: ZoneId, ): Long?</ID>
+    <ID>ReturnCount:PlaintextDatabaseMigrator.kt$PlaintextDatabaseMigrator$fun encryptIfNeeded( context: Context, name: String, passphrase: ByteArray, )</ID>
+    <ID>ReturnCount:PulseNotificationListener.kt$PulseNotificationListener$override fun onNotificationPosted(sbn: StatusBarNotification)</ID>
+    <ID>ReturnCount:ReceiptStorageManager.kt$ReceiptStorageManager$fun resolve(relativePath: String?): File?</ID>
+    <ID>ReturnCount:RecurringDetector.kt$RecurringDetector$suspend fun onDebit(transaction: TransactionEntity)</ID>
+    <ID>ReturnCount:RecurringDetector.kt$internal fun detectRecurring(debits: List&lt;RecurringSample&gt;): RecurringPattern?</ID>
+    <ID>ReturnCount:SampathParserRule.kt$SampathParserRule$override fun tryParse( body: String, timestamp: Long, senderId: String, rawBody: String, ): ParsedTransaction?</ID>
+    <ID>ReturnCount:SavingsGoalDao.kt$SavingsGoalDao$@Transaction suspend fun contribute( id: Long, amountCents: Long, )</ID>
+    <ID>ReturnCount:SeylanParserRule.kt$SeylanParserRule$override fun tryParse( body: String, timestamp: Long, senderId: String, rawBody: String, ): ParsedTransaction?</ID>
+    <ID>ReturnCount:SmsPreFilter.kt$SmsPreFilter$fun rejectionReason(body: String): String?</ID>
+    <ID>ReturnCount:SplitManager.kt$internal fun equalSplitAmounts( totalCents: Long, people: Int, ): List&lt;Long&gt;?</ID>
+    <ID>ReturnCount:SplitManager.kt$internal fun planSplit( totalCents: Long, shares: List&lt;SplitShare&gt;, ): SplitPlan?</ID>
+    <ID>ReturnCount:SriLankanBankParser.kt$SriLankanBankParser$fun parse( rawBody: String, timestamp: Long, senderId: String = "", ): ParseResult</ID>
+    <ID>ReturnCount:TransactionIngestionRepository.kt$TransactionIngestionRepository$private suspend fun record( parsed: ParsedTransaction, source: TransactionSource, ): IngestionOutcome</ID>
+    <ID>ReturnCount:TransactionsViewModel.kt$private fun matchesSmart( transaction: TransactionEntity, categories: List&lt;CategoryEntity&gt;, parsed: TransactionFilter, ): Boolean</ID>
+    <ID>TooGenericExceptionCaught:PlaintextDatabaseMigrator.kt$PlaintextDatabaseMigrator$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:PulseNotificationListener.kt$PulseNotificationListener$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReceiptStorageManager.kt$ReceiptStorageManager$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:TransactionIngestionRepository.kt$error: Exception</ID>
+    <ID>TooManyFunctions:AccountDao.kt$AccountDao</ID>
+    <ID>TooManyFunctions:BackupExportManager.kt$lk.rupeepulse.app.core.security.BackupExportManager.kt</ID>
+    <ID>TooManyFunctions:BudgetsScreen.kt$lk.rupeepulse.app.ui.budgets.BudgetsScreen.kt</ID>
+    <ID>TooManyFunctions:DashboardScreen.kt$lk.rupeepulse.app.ui.dashboard.DashboardScreen.kt</ID>
+    <ID>TooManyFunctions:DatabaseKeyManager.kt$DatabaseKeyManager</ID>
+    <ID>TooManyFunctions:NaturalQueryParser.kt$NaturalQueryParser</ID>
+    <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:SplitDao.kt$SplitDao</ID>
+    <ID>TooManyFunctions:TransactionDao.kt$TransactionDao</ID>
+    <ID>UnusedPrivateMember:DashboardScreen.kt$@Preview(showBackground = true, backgroundColor = 0xFF000000) @Composable private fun DashboardPreview()</ID>
+  </CurrentIssues>
+</SmellBaseline>

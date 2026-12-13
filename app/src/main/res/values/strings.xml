@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RupeePulse</string>
+    <string name="widget_name">RupeePulse</string>
+    <string name="widget_description">Liquid balance, today\'s spend, and what is left of the monthly budget.</string>
+</resources>
