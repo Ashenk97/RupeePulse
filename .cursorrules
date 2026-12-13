@@ -2,12 +2,19 @@
 
 Local-first ledger. Money is Long cents. `core/parser/` and `core/domain/search/` stay free of Android imports.
 
+## Obsidian & Aurora Fintech theme
+
+- Canvas `ObsidianBg` `#050608`. Cards `SurfaceCard` `#0E1117` / `SurfaceElevated` `#161B26` with rim-lit borders (`RimLightTop` `#2B3445` → `RimLightBottom` `#131720`) via `Modifier.fintechCard()`.
+- Accents: `PrimaryMint` `#34D399`, `AccentIndigo` `#818CF8`, `IncomeTeal` `#2DD4BF`, `ExpenseRose` `#FB7185`, `TransferSky` `#60A5FA`.
+- Text: `TextPrimary` `#F8FAFC`, `TextSecondary` `#94A3B8`, `TextMuted` `#64748B`. Floating nav dock `#11151E` @ 94% alpha.
+- Prefer jewel-tone category hex (`#FBBF24`, `#22D3EE`, `#A78BFA`, `#F472B6`, `#60A5FA`, `#34D399`, `#FB923C`, `#E879F9`). Do not revert to flat `#000000` / `#00E676`.
+
 ## Zero-trust local security
 
 - Never add `android.permission.INTERNET`. The manifest strips it with `tools:node="remove"`, including permissions merged from libraries. The app stays air-gapped.
 - The Room database is SQLCipher. The 32-byte passphrase is wrapped by an Android Keystore AES-256 key (StrongBox when the device has it, TEE otherwise) and stored in encrypted DataStore via security-crypto. Do not log, hardcode, or commit the passphrase.
 - `MainActivity` keeps `WindowManager.LayoutParams.FLAG_SECURE` for the whole session so screenshots, screen recording, and Recents thumbnails stay blocked.
-- When biometric lock is on, prompt on launch and lock again on `ON_STOP`.
+- When biometric lock is on, prompt on launch and again after the lock grace (default 5 minutes away; Immediate / 5 / 15 in Settings).
 - A shake hides balances (`LKR ••••••`). A pasted bank alert clears the clipboard 30 seconds after `PasteSmsUseCase` reads it.
 
 ## Zero-AI deterministic core

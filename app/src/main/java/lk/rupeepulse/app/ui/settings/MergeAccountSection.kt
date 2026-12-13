@@ -76,25 +76,23 @@ fun MergeAccountSection(viewModel: AccountMergeViewModel = hiltViewModel()) {
     var targetId by remember { mutableStateOf<Long?>(null) }
     var confirm by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
-    SectionCard(title = "Merge duplicate account") {
-        Text(
-            text =
-                "Move every transaction and bill onto the account you keep, " +
-                    "add the balances, and delete the duplicate.",
-            color = SecondaryText,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text("Move from", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
-        AccountChips(accounts, sourceId) { sourceId = it }
-        Text("Keep", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
-        AccountChips(accounts, targetId) { targetId = it }
-        notice?.let { Text(it, color = IncomeGreen, style = MaterialTheme.typography.labelMedium) }
-        Button(
-            onClick = { confirm = true },
-            enabled = sourceId != null && targetId != null && sourceId != targetId,
-            colors = ButtonDefaults.buttonColors(containerColor = ExpenseRed, contentColor = OledBlack),
-        ) { Text("Merge Duplicate Account") }
-    }
+    Text(
+        text =
+            "Move every transaction and bill onto the account you keep, " +
+                "add the balances, and delete the duplicate.",
+        color = SecondaryText,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Text("Move from", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
+    AccountChips(accounts, sourceId) { sourceId = it }
+    Text("Keep", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
+    AccountChips(accounts, targetId) { targetId = it }
+    notice?.let { Text(it, color = IncomeGreen, style = MaterialTheme.typography.labelMedium) }
+    Button(
+        onClick = { confirm = true },
+        enabled = sourceId != null && targetId != null && sourceId != targetId,
+        colors = ButtonDefaults.buttonColors(containerColor = ExpenseRed, contentColor = OledBlack),
+    ) { Text("Merge Duplicate Account") }
     if (confirm && sourceId != null && targetId != null) {
         AlertDialog(
             onDismissRequest = { confirm = false },

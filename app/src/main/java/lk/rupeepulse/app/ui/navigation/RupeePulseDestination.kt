@@ -21,6 +21,18 @@ data object BudgetsRoute
 data object SettingsRoute
 
 @Serializable
+data object AccountsSettingsRoute
+
+@Serializable
+data object CategoriesRulesRoute
+
+@Serializable
+data object SecuritySettingsRoute
+
+@Serializable
+data object BackupSettingsRoute
+
+@Serializable
 data object PasteSmsRoute
 
 @Serializable

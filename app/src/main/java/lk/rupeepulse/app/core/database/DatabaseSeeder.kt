@@ -25,16 +25,16 @@ object DatabaseSeeder {
 
     val defaultCategories: List<CategorySeed> =
         listOf(
-            CategorySeed("Food & Dining", "restaurant", "#FF8A65", 2_500_000, false),
-            CategorySeed("Groceries", "shopping_cart", "#00E676", 4_000_000, false),
-            CategorySeed("Transport", "directions_car", "#38BDF8", 1_500_000, false),
+            CategorySeed("Food & Dining", "restaurant", "#FB923C", 2_500_000, false),
+            CategorySeed("Groceries", "shopping_cart", "#34D399", 4_000_000, false),
+            CategorySeed("Transport", "directions_car", "#22D3EE", 1_500_000, false),
             CategorySeed("Bills & Utilities", "receipt_long", "#FBBF24", 2_000_000, false),
-            CategorySeed("Shopping", "shopping_bag", "#C084FC", 1_500_000, false),
+            CategorySeed("Shopping", "shopping_bag", "#A78BFA", 1_500_000, false),
             CategorySeed("Subscriptions", "subscriptions", "#F472B6", 500_000, false),
-            CategorySeed("Health & Fitness", "favorite", "#34D399", 1_000_000, false),
-            CategorySeed("Salary & Income", "payments", "#00E676", 0, true),
-            CategorySeed("Transfers", "swap_horiz", "#38BDF8", 0, false),
-            CategorySeed("Other", "category", "#9CA3AF", 500_000, false),
+            CategorySeed("Health & Fitness", "favorite", "#E879F9", 1_000_000, false),
+            CategorySeed("Salary & Income", "payments", "#34D399", 0, true),
+            CategorySeed("Transfers", "swap_horiz", "#60A5FA", 0, false),
+            CategorySeed("Other", "category", "#64748B", 500_000, false),
         )
 
     val defaultMerchantRules: List<MerchantRuleSeed> =

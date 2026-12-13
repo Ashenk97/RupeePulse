@@ -125,40 +125,38 @@ fun EncryptedBackupSection(viewModel: EncryptedBackupViewModel = hiltViewModel()
                 .ofPattern("d MMM yyyy HH:mm", Locale.US)
                 .format(Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()))
         } ?: "No backup yet"
-    SectionCard(title = "Encrypted folder backup") {
-        Text(
-            text =
-                "Pick Google Drive → RupeePulse Backups, or a folder on this phone. " +
-                    "Drive sync stays in Android, so RupeePulse never uses the internet. " +
-                    "The .rpbak file opens only with your recovery passphrase.",
-            color = SecondaryText,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(viewModel.folderLabel(), color = SecondaryText, style = MaterialTheme.typography.labelMedium)
-        Text(
-            text = viewModel.backupLabel(notes, stamp),
-            color = SecondaryText,
-            style = MaterialTheme.typography.labelMedium,
-        )
-        OutlinedTextField(
-            value = passphrase,
-            onValueChange = { passphrase = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Backup recovery passphrase") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            colors = sheetFieldColors(),
-        )
-        BackupActions(
-            onSave = {
-                viewModel.savePassphrase(passphrase)
-                passphrase = ""
-            },
-            onFolder = { folder.launch(null) },
-            onBackup = { viewModel.backupNow(context) },
-            onRestore = { restore.launch(arrayOf("application/octet-stream", "*/*")) },
-        )
-    }
+    Text(
+        text =
+            "Pick Google Drive → RupeePulse Backups, or a folder on this phone. " +
+                "Drive sync stays in Android, so RupeePulse never uses the internet. " +
+                "The .rpbak file opens only with your recovery passphrase.",
+        color = SecondaryText,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Text(viewModel.folderLabel(), color = SecondaryText, style = MaterialTheme.typography.labelMedium)
+    Text(
+        text = viewModel.backupLabel(notes, stamp),
+        color = SecondaryText,
+        style = MaterialTheme.typography.labelMedium,
+    )
+    OutlinedTextField(
+        value = passphrase,
+        onValueChange = { passphrase = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Backup recovery passphrase") },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        colors = sheetFieldColors(),
+    )
+    BackupActions(
+        onSave = {
+            viewModel.savePassphrase(passphrase)
+            passphrase = ""
+        },
+        onFolder = { folder.launch(null) },
+        onBackup = { viewModel.backupNow(context) },
+        onRestore = { restore.launch(arrayOf("application/octet-stream", "*/*")) },
+    )
 }
 
 @Composable

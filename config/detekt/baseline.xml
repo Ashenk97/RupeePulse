@@ -4,7 +4,6 @@
   <CurrentIssues>
     <ID>ComplexCondition:BackupExportManager.kt$escaped.any { it == ',' || it == '"' || it == '\n' || it == '\r' }</ID>
     <ID>CyclomaticComplexMethod:ManualTransactionSheet.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun ManualTransactionSheet( initialType: TransactionType, onDismiss: () -&gt; Unit, viewModel: ManualTransactionViewModel = hiltViewModel(), )</ID>
-    <ID>CyclomaticComplexMethod:SettingsScreen.kt$@Composable fun SettingsScreen( onOpenSubscriptions: () -&gt; Unit = {}, viewModel: SettingsViewModel = hiltViewModel(), )</ID>
     <ID>CyclomaticComplexMethod:SplitExpenseSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SplitExpenseSheet( transaction: TransactionEntity, onDismiss: () -&gt; Unit, viewModel: SplitExpenseViewModel = hiltViewModel(), )</ID>
     <ID>CyclomaticComplexMethod:TransactionDetailSheet.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun TransactionDetailSheet( transactionId: Long, onDismiss: () -&gt; Unit, viewModel: TransactionDetailViewModel = hiltViewModel(), )</ID>
     <ID>CyclomaticComplexMethod:TransactionsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun TransactionsScreen( onOpenTransaction: (Long) -&gt; Unit, onAdd: () -&gt; Unit, onPaste: () -&gt; Unit, viewModel: TransactionsViewModel = hiltViewModel(), )</ID>
@@ -23,8 +22,6 @@
     <ID>LongMethod:RupeePulseNavHost.kt$@Composable fun RupeePulseNavHost( navController: NavHostController, onToggleHideBalances: () -&gt; Unit, widgetOpen: WidgetOpen?, widgetTicket: Int, )</ID>
     <ID>LongMethod:RupeePulseWidget.kt$@Composable private fun RupeePulseWidgetContent(snapshot: WidgetSnapshot)</ID>
     <ID>LongMethod:SavingsGoalsSection.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable private fun NewGoalSheet( accounts: List&lt;Pair&lt;Long, String&gt;&gt;, onDismiss: () -&gt; Unit, onCreate: (String, Long, Int?, Long?) -&gt; Unit, )</ID>
-    <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsScreen( onOpenSubscriptions: () -&gt; Unit = {}, viewModel: SettingsViewModel = hiltViewModel(), )</ID>
-    <ID>LongMethod:SettingsScreen.kt$@Composable private fun AccountEditor( account: SettingsAccount, onDismiss: () -&gt; Unit, onSave: (String, Long, Long?, Boolean, Int?, Int?) -&gt; Unit, )</ID>
     <ID>LongMethod:SplitExpenseSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SplitExpenseSheet( transaction: TransactionEntity, onDismiss: () -&gt; Unit, viewModel: SplitExpenseViewModel = hiltViewModel(), )</ID>
     <ID>LongMethod:SriLankanBankParserTest.kt$SriLankanBankParserTest.Companion$@JvmStatic fun successfulParses(): List&lt;ParseCase&gt;</ID>
     <ID>LongMethod:TransactionDetailSheet.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun TransactionDetailSheet( transactionId: Long, onDismiss: () -&gt; Unit, viewModel: TransactionDetailViewModel = hiltViewModel(), )</ID>

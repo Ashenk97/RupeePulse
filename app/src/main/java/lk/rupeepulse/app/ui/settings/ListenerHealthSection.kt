@@ -88,24 +88,22 @@ fun ListenerHealthSection(viewModel: ListenerHealthViewModel = hiltViewModel()) 
     val context = LocalContext.current
     RefreshOnResume(viewModel::refresh)
     val battery = if (state.restricted) "Battery optimization is restricting background capture" else "Unrestricted"
-    SectionCard(title = "Background listener") {
-        Text(
-            battery,
-            color = if (state.restricted) ExpenseRed else IncomeGreen,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            "Listener connected: ${state.connected}",
-            color = SecondaryText,
-            style = MaterialTheme.typography.labelMedium,
-        )
-        Text("Last bank alert seen: ${state.seen}", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
-        if (state.restricted) {
-            Button(
-                onClick = { viewModel.allowBattery(context) },
-                colors = ButtonDefaults.buttonColors(containerColor = IncomeGreen, contentColor = OledBlack),
-            ) { Text("Allow background capture") }
-        }
+    Text(
+        battery,
+        color = if (state.restricted) ExpenseRed else IncomeGreen,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Text(
+        "Listener connected: ${state.connected}",
+        color = SecondaryText,
+        style = MaterialTheme.typography.labelMedium,
+    )
+    Text("Last bank alert seen: ${state.seen}", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
+    if (state.restricted) {
+        Button(
+            onClick = { viewModel.allowBattery(context) },
+            colors = ButtonDefaults.buttonColors(containerColor = IncomeGreen, contentColor = OledBlack),
+        ) { Text("Allow background capture") }
     }
 }
 

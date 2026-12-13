@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,8 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -39,8 +35,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,11 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -67,39 +63,31 @@ import lk.rupeepulse.app.core.database.model.AccountType
 import lk.rupeepulse.app.core.database.model.TransactionType
 import lk.rupeepulse.app.core.domain.AccountScope
 import lk.rupeepulse.app.core.domain.AccountScopeHolder
-import lk.rupeepulse.app.core.domain.PaydayRuleEngine
+import lk.rupeepulse.app.core.theme.AccentIndigo
 import lk.rupeepulse.app.core.theme.BalanceAmountStyle
-import lk.rupeepulse.app.core.theme.ElevatedContainer
-import lk.rupeepulse.app.core.theme.ExpenseRed
-import lk.rupeepulse.app.core.theme.Hairline
-import lk.rupeepulse.app.core.theme.IncomeGreen
+import lk.rupeepulse.app.core.theme.ExpenseRose
+import lk.rupeepulse.app.core.theme.IncomeTeal
 import lk.rupeepulse.app.core.theme.MoneyAmountStyle
-import lk.rupeepulse.app.core.theme.OledBlack
+import lk.rupeepulse.app.core.theme.ObsidianBg
+import lk.rupeepulse.app.core.theme.PrimaryMint
 import lk.rupeepulse.app.core.theme.PrimaryText
 import lk.rupeepulse.app.core.theme.RupeePulseTheme
 import lk.rupeepulse.app.core.theme.SecondaryText
-import lk.rupeepulse.app.core.theme.SurfaceCard
-import lk.rupeepulse.app.core.theme.TransferBlue
+import lk.rupeepulse.app.core.theme.TextPrimary
+import lk.rupeepulse.app.core.theme.TextSecondary
+import lk.rupeepulse.app.core.theme.TransferSky
 import lk.rupeepulse.app.service.NotificationAccessHelper
 import lk.rupeepulse.app.ui.components.AccountScopeMenu
 import lk.rupeepulse.app.ui.components.AnimatedRupeeText
 import lk.rupeepulse.app.ui.components.BankCardDeck
-import lk.rupeepulse.app.ui.components.CashflowPulseChart
 import lk.rupeepulse.app.ui.components.EmptyAccountsIllustration
 import lk.rupeepulse.app.ui.components.EmptyTransactionsIllustration
 import lk.rupeepulse.app.ui.components.OledEmptyState
-import lk.rupeepulse.app.ui.components.RadialCategoryHub
-import lk.rupeepulse.app.ui.components.RadialHubModel
-import lk.rupeepulse.app.ui.components.TimeframeSelectorBar
+import lk.rupeepulse.app.ui.components.fintechCard
 import lk.rupeepulse.app.ui.format.LocalHideBalances
 import lk.rupeepulse.app.ui.format.categoryIcon
 import lk.rupeepulse.app.ui.format.lkr
-import lk.rupeepulse.app.ui.goals.SavingsGoalsSection
-import lk.rupeepulse.app.ui.settings.BatteryOptimizationBanner
-import lk.rupeepulse.app.ui.transactions.QuickCalculatorSheet
-import lk.rupeepulse.app.ui.transactions.QuickEntrySeed
 
-@Suppress("MatchingDeclarationName")
 internal data class DashboardHubActions(
     val onScope: (AccountScope) -> Unit,
     val onCategory: (Long, Boolean) -> Unit,
@@ -110,25 +98,25 @@ internal val LocalDashboardHub =
         DashboardHubActions(onScope = {}, onCategory = { _, _ -> })
     }
 
+data class DashboardNavActions(
+    val onAddAccount: () -> Unit,
+    val onPasteSms: () -> Unit,
+    val onTransaction: (Long) -> Unit,
+    val onSeeAll: () -> Unit,
+    val onToggleHideBalances: () -> Unit,
+)
+
 @Composable
 fun DashboardScreen(
-    onAddAccount: () -> Unit,
-    onAddExpense: () -> Unit,
-    onPasteSms: () -> Unit,
-    onTransfer: () -> Unit,
-    onTransaction: (Long) -> Unit,
-    onToggleHideBalances: () -> Unit,
+    nav: DashboardNavActions,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var payingCardId by remember { mutableStateOf<Long?>(null) }
-    var quickSeed by remember { mutableStateOf<QuickEntrySeed?>(null) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val notificationPermission =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestPermission(),
-        ) { }
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     DisposableEffect(lifecycleOwner, context) {
         val observer =
             LifecycleEventObserver { _, event ->
@@ -139,98 +127,29 @@ fun DashboardScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    DashboardLayers(
+    DashboardContent(
         state = state,
-        clicks =
-            DashboardClicks(
-                onAddAccount = onAddAccount,
-                onAddExpense = onAddExpense,
-                onPasteSms = onPasteSms,
-                onTransfer = onTransfer,
-                onTransaction = onTransaction,
-                onToggleHideBalances = onToggleHideBalances,
-                onGrantAccess = {
-                    if (Build.VERSION.SDK_INT >= 33 &&
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                        PackageManager.PERMISSION_GRANTED
-                    ) {
-                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                    context.startActivity(NotificationAccessHelper.settingsIntent())
-                },
-                onLogCardPayment = { payingCardId = it },
-                onQuickSeed = { quickSeed = it },
-                onPayingCard = { payingCardId = it },
-            ),
-        viewModel = viewModel,
-        quickSeed = quickSeed,
-        payingCardId = payingCardId,
+        nav = nav,
+        onGrantAccess = {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            context.startActivity(NotificationAccessHelper.settingsIntent())
+        },
+        onDismissPermission = viewModel::dismissPermissionCard,
+        onLogCardPayment = { payingCardId = it },
     )
-}
-
-private data class DashboardClicks(
-    val onAddAccount: () -> Unit,
-    val onAddExpense: () -> Unit,
-    val onPasteSms: () -> Unit,
-    val onTransfer: () -> Unit,
-    val onTransaction: (Long) -> Unit,
-    val onToggleHideBalances: () -> Unit,
-    val onGrantAccess: () -> Unit,
-    val onLogCardPayment: (Long) -> Unit,
-    val onQuickSeed: (QuickEntrySeed?) -> Unit,
-    val onPayingCard: (Long?) -> Unit,
-)
-
-@Composable
-private fun DashboardLayers(
-    state: DashboardUiState,
-    clicks: DashboardClicks,
-    viewModel: DashboardViewModel,
-    quickSeed: QuickEntrySeed?,
-    payingCardId: Long?,
-) {
-    CompositionLocalProvider(
-        LocalDashboardHub provides
-            DashboardHubActions(
-                onScope = AccountScopeHolder::select,
-                onCategory = { categoryId, income ->
-                    val scoped = AccountScopeHolder.current.value
-                    clicks.onQuickSeed(
-                        QuickEntrySeed(
-                            categoryId = categoryId,
-                            accountId = (scoped as? AccountScope.Account)?.id,
-                            type = if (income) TransactionType.CREDIT else TransactionType.DEBIT,
-                        ),
-                    )
-                },
-            ),
-    ) {
-        DashboardContent(
-            state = state,
-            onDismissPermission = viewModel::dismissPermissionCard,
-            onGrantAccess = clicks.onGrantAccess,
-            onAddAccount = clicks.onAddAccount,
-            onAddExpense = clicks.onAddExpense,
-            onPasteSms = clicks.onPasteSms,
-            onTransfer = clicks.onTransfer,
-            onTransaction = clicks.onTransaction,
-            onToggleHideBalances = clicks.onToggleHideBalances,
-            onLogCardPayment = clicks.onLogCardPayment,
-            onDismissPayday = viewModel::dismissPayday,
-            goals = { SavingsGoalsSection(Modifier.padding(horizontal = 20.dp)) },
-        )
-    }
-    quickSeed?.let { seed ->
-        QuickCalculatorSheet(onDismiss = { clicks.onQuickSeed(null) }, seed = seed)
-    }
     val payingCard = state.accounts.find { it.id == payingCardId }
     if (payingCard != null) {
         CardPaymentDialog(
             sources = state.accounts.filter { it.accountType != AccountType.CREDIT_CARD },
-            onDismiss = { clicks.onPayingCard(null) },
-            onSave = { fromId, cents ->
-                viewModel.logCardPayment(payingCard.id, fromId, cents)
-                clicks.onPayingCard(null)
+            onDismiss = { payingCardId = null },
+            onSave = { sourceId, cents ->
+                viewModel.logCardPayment(payingCard.id, sourceId, cents)
+                payingCardId = null
             },
         )
     }
@@ -239,17 +158,10 @@ private fun DashboardLayers(
 @Composable
 internal fun DashboardContent(
     state: DashboardUiState,
-    onDismissPermission: () -> Unit,
+    nav: DashboardNavActions,
     onGrantAccess: () -> Unit,
-    onAddAccount: () -> Unit,
-    onAddExpense: () -> Unit,
-    onPasteSms: () -> Unit,
-    onTransfer: () -> Unit,
-    onTransaction: (Long) -> Unit,
-    onToggleHideBalances: () -> Unit = {},
-    onLogCardPayment: (Long) -> Unit = {},
-    onDismissPayday: () -> Unit = {},
-    goals: @Composable () -> Unit = {},
+    onDismissPermission: () -> Unit,
+    onLogCardPayment: (Long) -> Unit,
 ) {
     Column(
         modifier =
@@ -257,11 +169,9 @@ internal fun DashboardContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(SectionGap),
     ) {
-        if (!LocalInspectionMode.current) {
-            BatteryOptimizationBanner(modifier = Modifier.padding(horizontal = 20.dp))
-        }
+        DashboardHeader(state, nav)
         if (state.showPermissionCard) {
             PermissionCard(
                 onDismiss = onDismissPermission,
@@ -269,49 +179,15 @@ internal fun DashboardContent(
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
-        if (state.paydayAmountCents != null) {
-            PaydayBanner(
-                amountCents = state.paydayAmountCents,
-                onDismiss = onDismissPayday,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-        }
-        val hub = LocalDashboardHub.current
-        AccountScopeMenu(
-            label = state.scopeLabel,
-            choices = state.scopeChoices,
-            onSelect = hub.onScope,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        TimeframeSelectorBar(modifier = Modifier.padding(horizontal = 20.dp))
-        if (state.cycleLabel.isNotEmpty()) {
-            Text(
-                text = "Salary cycle ${state.cycleLabel}",
-                style = MaterialTheme.typography.labelLarge,
-                color = SecondaryText,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-        }
-        RadialCategoryHub(
-            model =
-                RadialHubModel(
-                    accountLabel = state.scopeLabel,
-                    balanceCents = state.hubBalanceCents,
-                    choices = state.scopeChoices,
-                    categories = state.categoryMonths,
-                    onScope = hub.onScope,
-                ),
-            onCategory = hub.onCategory,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
         HeroBalanceCard(
-            liquidCents = state.liquidCents,
-            creditUtilizedCents = state.creditUtilizedCents,
-            incomeCents = state.incomeCents,
-            expenseCents = state.expenseCents,
-            owedToMeCents = state.owedToMeCents,
-            pulse = state.pulse,
-            onToggleHideBalances = onToggleHideBalances,
+            hero =
+                HeroBalanceUi(
+                    liquidCents = state.liquidCents,
+                    creditUtilizedCents = state.creditUtilizedCents,
+                    incomeCents = state.incomeCents,
+                    expenseCents = state.expenseCents,
+                    showCredit = state.accounts.any { it.accountType == AccountType.CREDIT_CARD },
+                ),
             modifier = Modifier.padding(horizontal = 20.dp),
         )
         if (state.accounts.isEmpty()) {
@@ -320,56 +196,54 @@ internal fun DashboardContent(
                 title = "No accounts yet",
                 subtitle = "Add a bank card or a cash wallet to start the ledger.",
                 actionLabel = "Add account",
-                onAction = onAddAccount,
+                onAction = nav.onAddAccount,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
+        } else {
+            BankCardDeck(
+                accounts = state.accounts,
+                onAddAccount = nav.onAddAccount,
+                onLogCardPayment = onLogCardPayment,
+            )
         }
-        BankCardDeck(
-            accounts = state.accounts,
-            onAddAccount = onAddAccount,
-            onLogCardPayment = onLogCardPayment,
-        )
-        QuickActions(
-            onAddExpense = onAddExpense,
-            onPasteSms = onPasteSms,
-            onTransfer = onTransfer,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        goals()
-        RecentTransactions(
+        RecentBlock(
             transactions = state.recent,
-            onTransaction = onTransaction,
-            onPasteSms = onPasteSms,
+            onTransaction = nav.onTransaction,
+            onSeeAll = nav.onSeeAll,
+            onPasteSms = nav.onPasteSms,
             modifier = Modifier.padding(horizontal = 20.dp),
         )
     }
 }
 
 @Composable
-private fun PaydayBanner(
-    amountCents: Long,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun DashboardHeader(
+    state: DashboardUiState,
+    nav: DashboardNavActions,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = ElevatedContainer,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, IncomeGreen),
+    val hidden = LocalHideBalances.current
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(start = 20.dp, top = 8.dp, end = 8.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = PaydayRuleEngine.bannerText(lkr(amountCents)),
-                style = MaterialTheme.typography.bodyLarge,
-                color = PrimaryText,
-                modifier = Modifier.weight(1f),
+        AccountScopeMenu(
+            label = "${state.scopeLabel} ▾",
+            choices = state.scopeChoices,
+            onSelect = AccountScopeHolder::select,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = nav.onToggleHideBalances) {
+            Icon(
+                imageVector = if (hidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                contentDescription = if (hidden) "Show balances" else "Hide balances",
+                tint = TextPrimary,
             )
-            IconButton(onClick = onDismiss) {
-                Icon(Icons.Outlined.Close, contentDescription = "Dismiss payday", tint = SecondaryText)
-            }
+        }
+        IconButton(onClick = nav.onPasteSms) {
+            Icon(Icons.Outlined.ContentPaste, contentDescription = "Paste SMS", tint = PrimaryMint)
         }
     }
 }
@@ -380,220 +254,118 @@ private fun PermissionCard(
     onGrantAccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = ElevatedContainer,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, IncomeGreen),
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .fintechCard(20.dp)
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(modifier = Modifier.padding(start = 20.dp, top = 8.dp, end = 8.dp, bottom = 20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "SMS capture is off",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = PrimaryText,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = "Dismiss",
-                        tint = SecondaryText,
-                    )
-                }
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "RupeePulse can log bank alerts while the screen is off.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = SecondaryText,
+                "SMS capture is off",
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onGrantAccess,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = IncomeGreen,
-                        contentColor = OledBlack,
-                    ),
-            ) {
-                Text("Grant SMS Notification Access")
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Outlined.Close, contentDescription = "Dismiss", tint = TextSecondary)
             }
         }
+        Text(
+            "RupeePulse can log bank alerts while the screen is off.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+        )
+        Button(
+            onClick = onGrantAccess,
+            colors = ButtonDefaults.buttonColors(containerColor = PrimaryMint, contentColor = ObsidianBg),
+        ) { Text("Grant SMS Notification Access") }
     }
 }
+
+private data class HeroBalanceUi(
+    val liquidCents: Long,
+    val creditUtilizedCents: Long,
+    val incomeCents: Long,
+    val expenseCents: Long,
+    val showCredit: Boolean,
+)
 
 @Composable
 private fun HeroBalanceCard(
-    liquidCents: Long,
-    creditUtilizedCents: Long,
-    incomeCents: Long,
-    expenseCents: Long,
-    owedToMeCents: Long,
-    pulse: List<Long>,
-    onToggleHideBalances: () -> Unit,
+    hero: HeroBalanceUi,
     modifier: Modifier = Modifier,
 ) {
-    val hidden = LocalHideBalances.current
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = ElevatedContainer,
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, Hairline),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Net balance",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = SecondaryText,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onToggleHideBalances) {
-                    Icon(
-                        imageVector = if (hidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                        contentDescription = if (hidden) "Show balances" else "Hide balances",
-                        tint = PrimaryText,
-                    )
-                }
-            }
-            AnimatedRupeeText(
-                text = lkr(liquidCents),
-                style = BalanceAmountStyle,
-                color = PrimaryText,
-            )
-            CashflowPulseChart(points = pulse)
-            Text(
-                text = "Credit Utilized  ${lkr(creditUtilizedCents)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = SecondaryText,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CashflowPill(
-                    label = "Income",
-                    cents = incomeCents,
-                    color = IncomeGreen,
-                    positive = true,
-                )
-                CashflowPill(
-                    label = "Expense",
-                    cents = expenseCents,
-                    color = ExpenseRed,
-                    positive = false,
-                )
-            }
-            Surface(
-                color = TransferBlue.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(999.dp),
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text(
-                        text = "Owed to Me",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TransferBlue,
-                    )
-                    Text(
-                        text = lkr(owedToMeCents),
-                        style = MoneyAmountStyle,
-                        color = TransferBlue,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CashflowPill(
-    label: String,
-    cents: Long,
-    color: Color,
-    positive: Boolean,
-) {
-    Surface(
-        color = color.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(999.dp),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text(text = label, style = MaterialTheme.typography.labelMedium, color = color)
-            Text(
-                text = lkr(if (positive) cents else -cents, signed = true),
-                style = MoneyAmountStyle,
-                color = color,
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuickActions(
-    onAddExpense: () -> Unit,
-    onPasteSms: () -> Unit,
-    onTransfer: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        QuickActionTile("Add Expense", Icons.Outlined.Remove, onAddExpense, Modifier.weight(1f))
-        QuickActionTile("Paste SMS", Icons.Outlined.ContentPaste, onPasteSms, Modifier.weight(1f))
-        QuickActionTile("Transfer", Icons.Outlined.SwapHoriz, onTransfer, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun QuickActionTile(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
+    Box(
         modifier =
             modifier
-                .height(88.dp)
-                .clickable(onClick = onClick),
-        color = SurfaceCard,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Hairline),
+                .fillMaxWidth()
+                .drawBehind {
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(PrimaryMint.copy(alpha = HERO_MINT_ALPHA), Color.Transparent),
+                            center = Offset.Zero,
+                            radius = size.minDimension * HERO_MINT_RADIUS,
+                        ),
+                    )
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(AccentIndigo.copy(alpha = HERO_INDIGO_ALPHA), Color.Transparent),
+                            center = Offset(size.width, 0f),
+                            radius = size.minDimension * HERO_INDIGO_RADIUS,
+                        ),
+                    )
+                },
     ) {
         Column(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .padding(10.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+                    .fillMaxWidth()
+                    .fintechCard(24.dp)
+                    .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = IncomeGreen, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.height(8.dp))
+            Text("Total liquid", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+            AnimatedRupeeText(text = lkr(hero.liquidCents), style = BalanceAmountStyle, color = TextPrimary)
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = PrimaryText,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
+                text = "In ${lkr(hero.incomeCents)}  ·  Out ${lkr(hero.expenseCents)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
             )
+            if (hero.showCredit) {
+                Surface(color = ExpenseRose.copy(alpha = PILL_ALPHA), shape = RoundedCornerShape(999.dp)) {
+                    Text(
+                        text = "Credit utilized ${lkr(hero.creditUtilizedCents)}",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ExpenseRose,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun RecentTransactions(
+private fun RecentBlock(
     transactions: List<TransactionRowUi>,
     onTransaction: (Long) -> Unit,
+    onSeeAll: () -> Unit,
     onPasteSms: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = "Recent",
-            style = MaterialTheme.typography.titleMedium,
-            color = PrimaryText,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Recent activity",
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onSeeAll) { Text("See all ›", color = PrimaryMint) }
+        }
         if (transactions.isEmpty()) {
             OledEmptyState(
                 illustration = { EmptyTransactionsIllustration() },
@@ -602,9 +374,10 @@ private fun RecentTransactions(
                 actionLabel = "Paste SMS",
                 onAction = onPasteSms,
             )
-        }
-        transactions.forEach { transaction ->
-            TransactionRow(transaction = transaction, onClick = { onTransaction(transaction.id) })
+        } else {
+            transactions.take(HOME_RECENT).forEach { row ->
+                TransactionRow(transaction = row, onClick = { onTransaction(row.id) })
+            }
         }
     }
 }
@@ -617,9 +390,9 @@ fun TransactionRow(
 ) {
     val amountColor =
         when (transaction.type) {
-            TransactionType.CREDIT -> IncomeGreen
-            TransactionType.DEBIT -> ExpenseRed
-            TransactionType.TRANSFER -> TransferBlue
+            TransactionType.CREDIT -> IncomeTeal
+            TransactionType.DEBIT -> ExpenseRose
+            TransactionType.TRANSFER -> TransferSky
         }
     val signed =
         when (transaction.type) {
@@ -627,54 +400,42 @@ fun TransactionRow(
             TransactionType.DEBIT -> lkr(-transaction.amountCents, signed = true)
             TransactionType.TRANSFER -> lkr(transaction.amountCents)
         }
-    Surface(
+    Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick),
-        color = SurfaceCard,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Hairline),
+                .height(RowHeight)
+                .fintechCard(16.dp)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .background(parseHex(transaction.categoryColorHex).copy(alpha = 0.18f), CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(36.dp)
-                        .background(parseHex(transaction.categoryColorHex).copy(alpha = 0.18f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = categoryIcon(transaction.categoryIconName),
-                    contentDescription = null,
-                    tint = parseHex(transaction.categoryColorHex),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = transaction.merchant,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = PrimaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = transaction.accountBadge,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = SecondaryText,
-                )
-            }
-            Text(
-                text = signed,
-                style = MoneyAmountStyle,
-                color = amountColor,
+            Icon(
+                imageVector = categoryIcon(transaction.categoryIconName),
+                contentDescription = null,
+                tint = parseHex(transaction.categoryColorHex),
+                modifier = Modifier.size(18.dp),
             )
         }
+        Spacer(Modifier.size(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = transaction.merchant,
+                style = MaterialTheme.typography.titleMedium,
+                color = PrimaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(transaction.accountBadge, style = MaterialTheme.typography.labelMedium, color = SecondaryText)
+        }
+        Text(text = signed, style = MoneyAmountStyle, color = amountColor)
     }
 }
 
@@ -689,8 +450,9 @@ private fun parseHex(hex: String): Color {
     return Color(argb.toLong(16))
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF000000)
+@Preview(showBackground = true, backgroundColor = 0xFF050608)
 @Composable
+@Suppress("UnusedPrivateMember")
 private fun DashboardPreview() {
     RupeePulseTheme {
         DashboardContent(
@@ -701,10 +463,7 @@ private fun DashboardPreview() {
                     creditUtilizedCents = 4_200_000,
                     incomeCents = 24_500_000,
                     expenseCents = 8_623_050,
-                    accounts =
-                        listOf(
-                            AccountCardUi(1, "COMBANK", "**4521", 8_421_050, "Synced 5m ago"),
-                        ),
+                    accounts = listOf(AccountCardUi(1, "COMBANK", "**4521", 8_421_050, "Synced 5m ago")),
                     recent =
                         listOf(
                             TransactionRowUi(
@@ -714,17 +473,30 @@ private fun DashboardPreview() {
                                 amountCents = 345_000,
                                 type = TransactionType.DEBIT,
                                 categoryIconName = "shopping_cart",
-                                categoryColorHex = "#00E676",
+                                categoryColorHex = "#34D399",
                             ),
                         ),
                 ),
-            onDismissPermission = {},
+            nav =
+                DashboardNavActions(
+                    onAddAccount = {},
+                    onPasteSms = {},
+                    onTransaction = {},
+                    onSeeAll = {},
+                    onToggleHideBalances = {},
+                ),
             onGrantAccess = {},
-            onAddAccount = {},
-            onAddExpense = {},
-            onPasteSms = {},
-            onTransfer = {},
-            onTransaction = {},
+            onDismissPermission = {},
+            onLogCardPayment = {},
         )
     }
 }
+
+private val SectionGap = 20.dp
+private val RowHeight = 64.dp
+private const val HOME_RECENT = 5
+private const val HERO_MINT_ALPHA = 0.14f
+private const val HERO_INDIGO_ALPHA = 0.12f
+private const val HERO_MINT_RADIUS = 0.95f
+private const val HERO_INDIGO_RADIUS = 0.9f
+private const val PILL_ALPHA = 0.14f

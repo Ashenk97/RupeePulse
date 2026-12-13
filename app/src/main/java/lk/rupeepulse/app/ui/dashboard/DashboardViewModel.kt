@@ -100,7 +100,7 @@ data class MonthWindow(
     val endExclusive: Long,
 )
 
-private const val SCOPED_RECENT_LIMIT = 10
+private const val SCOPED_RECENT_LIMIT = 5
 private const val STOP_TIMEOUT_MS = 5_000L
 
 private data class LedgerSlice(
@@ -256,7 +256,7 @@ class DashboardViewModel
         }
 
         private companion object {
-            const val RECENT_LIMIT = 10
+            const val RECENT_LIMIT = 5
         }
     }
 

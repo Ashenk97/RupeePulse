@@ -153,7 +153,7 @@ class DashboardViewModelTest {
             transactionDao.observeMonthlyTotals(window.startInclusive, window.endExclusive)
         } returns flowOf(cashflow)
         every { transactionDao.observeSince(ribbonStartMillis(now, zone)) } returns flowOf(emptyList())
-        every { transactionDao.observeRecent(10) } returns
+        every { transactionDao.observeRecent(5) } returns
             flowOf(
                 listOf(
                     TransactionEntity(

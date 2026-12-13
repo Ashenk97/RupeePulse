@@ -1,6 +1,7 @@
 package lk.rupeepulse.app.core.security
 
 import android.os.Build
+import android.os.SystemClock
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -24,23 +25,42 @@ class BiometricLockManager
         private var sessionOpen = false
         private var prompting = false
         private var lockEnabled = true
+        private var graceMinutes = DEFAULT_LOCK_GRACE_MINUTES
+        private var backgroundedAtElapsed = 0L
 
         fun onStop() {
             if (prompting) return
-            sessionOpen = false
-            if (lockEnabled) {
-                gate.value = LockGate.Locked
-            }
+            backgroundedAtElapsed = SystemClock.elapsedRealtime()
         }
 
         suspend fun onForeground() {
             lockEnabled = preferences.biometricLockEnabled.first()
-            gate.value = if (shouldLock(lockEnabled, sessionOpen)) LockGate.Locked else LockGate.Open
+            graceMinutes = preferences.lockGraceMinutes.first()
+            val awayMs =
+                if (backgroundedAtElapsed == 0L) {
+                    Long.MAX_VALUE
+                } else {
+                    SystemClock.elapsedRealtime() - backgroundedAtElapsed
+                }
+            val unlocked =
+                resumeUnlocked(
+                    enabled = lockEnabled,
+                    sessionOpen = sessionOpen,
+                    awayMs = awayMs,
+                    graceMs = graceMinutes.toLong() * MINUTE_MS,
+                )
+            if (unlocked) {
+                gate.value = LockGate.Open
+            } else {
+                sessionOpen = false
+                gate.value = LockGate.Locked
+            }
         }
 
         fun onAuthenticated() {
             sessionOpen = true
             prompting = false
+            backgroundedAtElapsed = 0L
             gate.value = LockGate.Open
         }
 
@@ -103,3 +123,16 @@ internal fun shouldLock(
     enabled: Boolean,
     sessionOpen: Boolean,
 ): Boolean = enabled && !sessionOpen
+
+internal fun resumeUnlocked(
+    enabled: Boolean,
+    sessionOpen: Boolean,
+    awayMs: Long,
+    graceMs: Long,
+): Boolean = !enabled || (sessionOpen && awayMs < graceMs)
+
+internal const val DEFAULT_LOCK_GRACE_MINUTES = 5
+internal const val LOCK_GRACE_IMMEDIATE_MINUTES = 0
+internal const val LOCK_GRACE_SHORT_MINUTES = 5
+internal const val LOCK_GRACE_LONG_MINUTES = 15
+private const val MINUTE_MS = 60_000L

@@ -5,11 +5,7 @@ package lk.rupeepulse.app.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -33,10 +29,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import lk.rupeepulse.app.core.database.model.TransactionType
-import lk.rupeepulse.app.core.theme.IncomeGreen
-import lk.rupeepulse.app.core.theme.OledBlack
-import lk.rupeepulse.app.core.theme.PrimaryText
-import lk.rupeepulse.app.core.theme.SecondaryText
+import lk.rupeepulse.app.core.theme.ObsidianBg
+import lk.rupeepulse.app.core.theme.TextPrimary
 import lk.rupeepulse.app.service.EditCategoryRoute
 import lk.rupeepulse.app.service.EditCategoryScreen
 import lk.rupeepulse.app.service.LedgerDetailRoute
@@ -44,9 +38,14 @@ import lk.rupeepulse.app.service.TransactionDeepLink
 import lk.rupeepulse.app.ui.accounts.AddAccountScreen
 import lk.rupeepulse.app.ui.budgets.BudgetsScreen
 import lk.rupeepulse.app.ui.components.ClipboardImportBanner
+import lk.rupeepulse.app.ui.dashboard.DashboardNavActions
 import lk.rupeepulse.app.ui.dashboard.DashboardScreen
 import lk.rupeepulse.app.ui.entry.QuickEntryScreen
 import lk.rupeepulse.app.ui.paste.PasteSmsScreen
+import lk.rupeepulse.app.ui.settings.AccountsSettingsScreen
+import lk.rupeepulse.app.ui.settings.BackupSettingsScreen
+import lk.rupeepulse.app.ui.settings.CategoriesRulesScreen
+import lk.rupeepulse.app.ui.settings.SecuritySettingsScreen
 import lk.rupeepulse.app.ui.settings.SettingsScreen
 import lk.rupeepulse.app.ui.subscriptions.SubscriptionsScreen
 import lk.rupeepulse.app.ui.transactions.ManualTransactionSheet
@@ -93,7 +92,7 @@ fun RupeePulseNavHost(
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = OledBlack,
+            containerColor = ObsidianBg,
             topBar = {
                 if (selected != null) {
                     TopAppBar(
@@ -105,15 +104,15 @@ fun RupeePulseNavHost(
                         },
                         colors =
                             TopAppBarDefaults.topAppBarColors(
-                                containerColor = OledBlack,
-                                titleContentColor = PrimaryText,
+                                containerColor = ObsidianBg,
+                                titleContentColor = TextPrimary,
                             ),
                     )
                 }
             },
             bottomBar = {
                 if (selected != null) {
-                    RupeePulseBottomBar(
+                    FloatingNavDock(
                         selected = selected,
                         onSelect = { destination ->
                             navController.navigate(destination.route) {
@@ -124,6 +123,7 @@ fun RupeePulseNavHost(
                                 restoreState = true
                             }
                         },
+                        onQuickAdd = { quickOpen = true },
                     )
                 }
             },
@@ -138,12 +138,22 @@ fun RupeePulseNavHost(
             ) {
                 composable<DashboardRoute> {
                     DashboardScreen(
-                        onAddAccount = { navController.navigate(AddAccountRoute) },
-                        onAddExpense = { manualType = TransactionType.DEBIT },
-                        onPasteSms = { pasteOpen = true },
-                        onTransfer = { manualType = TransactionType.TRANSFER },
-                        onTransaction = { id -> detailId = id },
-                        onToggleHideBalances = onToggleHideBalances,
+                        nav =
+                            DashboardNavActions(
+                                onAddAccount = { navController.navigate(AddAccountRoute) },
+                                onPasteSms = { pasteOpen = true },
+                                onTransaction = { id -> detailId = id },
+                                onSeeAll = {
+                                    navController.navigate(TransactionsRoute) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                onToggleHideBalances = onToggleHideBalances,
+                            ),
                     )
                 }
                 composable<TransactionsRoute> {
@@ -157,7 +167,24 @@ fun RupeePulseNavHost(
                     BudgetsScreen(onOpenSubscriptions = { navController.navigate(SubscriptionsRoute) })
                 }
                 composable<SettingsRoute> {
-                    SettingsScreen(onOpenSubscriptions = { navController.navigate(SubscriptionsRoute) })
+                    SettingsScreen(
+                        onAccounts = { navController.navigate(AccountsSettingsRoute) },
+                        onCategories = { navController.navigate(CategoriesRulesRoute) },
+                        onSecurity = { navController.navigate(SecuritySettingsRoute) },
+                        onBackup = { navController.navigate(BackupSettingsRoute) },
+                    )
+                }
+                composable<AccountsSettingsRoute> {
+                    AccountsSettingsScreen(onBack = { navController.goBack() })
+                }
+                composable<CategoriesRulesRoute> {
+                    CategoriesRulesScreen(onBack = { navController.goBack() })
+                }
+                composable<SecuritySettingsRoute> {
+                    SecuritySettingsScreen(onBack = { navController.goBack() })
+                }
+                composable<BackupSettingsRoute> {
+                    BackupSettingsScreen(onBack = { navController.goBack() })
                 }
                 composable<SubscriptionsRoute> {
                     SubscriptionsScreen(onBack = { navController.goBack() })
@@ -232,43 +259,8 @@ fun RupeePulseNavHost(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
+                    .padding(start = 20.dp, end = 20.dp, bottom = 108.dp),
         )
-    }
-}
-
-@Composable
-private fun RupeePulseBottomBar(
-    selected: TopLevelDestination,
-    onSelect: (TopLevelDestination) -> Unit,
-) {
-    NavigationBar(
-        containerColor = OledBlack,
-        tonalElevation = 0.dp,
-    ) {
-        TopLevelDestination.entries.forEach { destination ->
-            val active = destination == selected
-            NavigationBarItem(
-                selected = active,
-                onClick = { onSelect(destination) },
-                icon = {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = destination.label,
-                    )
-                },
-                label = { Text(destination.label) },
-                alwaysShowLabel = true,
-                colors =
-                    NavigationBarItemDefaults.colors(
-                        selectedIconColor = OledBlack,
-                        selectedTextColor = IncomeGreen,
-                        indicatorColor = IncomeGreen,
-                        unselectedIconColor = SecondaryText,
-                        unselectedTextColor = SecondaryText,
-                    ),
-            )
-        }
     }
 }
 

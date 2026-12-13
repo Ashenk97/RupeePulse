@@ -300,3 +300,41 @@ Settings shows listener connect time, last bank alert, and whether battery optim
 
 Verified: `ktlintCheck detekt testDebugUnitTest`, `scripts/audit.sh`, and `scripts/audit.ps1` (4 passed).
 
+## Budgets crash fix, lock grace, denser Settings
+
+Budgets no longer feeds an empty series into the Vico chart (that crashed the tab). Cycle bars and the daily chart are shorter for tablet use. Biometric lock keeps a 5-minute grace after you leave the app (Immediate / 5 / 15 in Privacy). Settings is accordion panels so the tab paints fast; Security & Air-Gap is last and only probes when opened.
+
+- `ui/budgets/BudgetsScreen.kt`
+- `core/security/BiometricLockManager.kt`, `PrivacyPreferences.kt`
+- `ui/settings/SettingsScreen.kt`, `SettingsPanel.kt`, `BudgetCycleSection.kt`
+- `ui/settings/EncryptedBackupSection.kt`, `ListenerHealthSection.kt`, `MergeAccountSection.kt`
+
+Verified: `ktlintCheck detekt testDebugUnitTest`.
+
+## Obsidian & Aurora Fintech theme
+
+Canvas and cards use layered Obsidian luminance with rim-lit borders (`Modifier.fintechCard`). Accents are mint, indigo, teal, rose, and sky. The dashboard hero has a soft ambient mesh; the cashflow ribbon uses an indigo→mint stroke and scrub pill. Bank cards use satin brand gradients. Navigation is a floating pill dock with a raised quick-add orb. Category seed colors are jewel-tone. Business logic, Long cents, and the INTERNET strip are unchanged.
+
+- `core/theme/Color.kt`, `Theme.kt`, `.cursorrules`
+- `ui/components/FintechModifiers.kt`, `BankCardDeck.kt`, `CashflowPulseChart.kt`
+- `ui/dashboard/DashboardScreen.kt`, `ui/navigation/FloatingNavDock.kt`, `RupeePulseNavHost.kt`
+- `core/database/DatabaseSeeder.kt`
+
+Verified: `ktlintCheck detekt testDebugUnitTest`.
+
+## Progressive disclosure IA across four tabs
+
+Top-level screens stay glanceable; dense controls move into sheets and focused sub-screens.
+
+- **Dashboard:** Scope pill + privacy eye + Paste SMS; hero liquid + In/Out + credit chip; `BankCardDeck` + 5 recent with See all. Charts leave the home scroll.
+- **Transactions:** Search (`NaturalQueryParser`) + Filter badge + month stepper; Account / Type / #Tag live in `TransactionFilterBottomSheet`; 64.dp rows.
+- **Budgets:** Segmented Budgets | Insights | Bills. Insights hosts `RadialCategoryHub`, `CashflowPulseChart`, and top merchants; Bills uses upcoming renewals.
+- **Settings:** Four hub rows → `AccountsSettingsScreen`, `CategoriesRulesScreen`, `SecuritySettingsScreen`, `BackupSettingsScreen` on type-safe routes; DEBUG SMS simulator stays at the bottom.
+
+- `ui/dashboard/DashboardScreen.kt`, `DashboardViewModel.kt` (recent limit 5)
+- `ui/transactions/TransactionsScreen.kt`, `TransactionFilterBottomSheet.kt`
+- `ui/budgets/BudgetsScreen.kt`
+- `ui/settings/` hub + four sub-screens, `ui/navigation/RupeePulseDestination.kt`, `RupeePulseNavHost.kt`
+
+Verified: `ktlintCheck detekt testDebugUnitTest`.
+

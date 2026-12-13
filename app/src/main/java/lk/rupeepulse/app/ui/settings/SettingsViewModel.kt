@@ -22,6 +22,7 @@ import lk.rupeepulse.app.core.domain.IngestionOutcome
 import lk.rupeepulse.app.core.domain.TransactionIngestionRepository
 import lk.rupeepulse.app.core.security.BackupExportManager
 import lk.rupeepulse.app.core.security.BackupFormatException
+import lk.rupeepulse.app.core.security.DEFAULT_LOCK_GRACE_MINUTES
 import lk.rupeepulse.app.core.security.DatabaseKeyManager
 import lk.rupeepulse.app.core.security.KeystoreBacking
 import lk.rupeepulse.app.core.security.PrivacyPreferences
@@ -63,6 +64,7 @@ data class SettingsUiState(
     val rules: List<SettingsRule> = emptyList(),
     val biometricEnabled: Boolean = false,
     val hideBalances: Boolean = false,
+    val lockGraceMinutes: Int = DEFAULT_LOCK_GRACE_MINUTES,
     val rates: Map<String, String> = emptyMap(),
     val notice: String? = null,
 )
@@ -93,11 +95,16 @@ class SettingsViewModel
                 ) { accounts, rules, categories ->
                     LedgerLists(accounts, rules, categories)
                 },
-                privacy.biometricLockEnabled,
-                privacy.hideBalances,
+                combine(
+                    privacy.biometricLockEnabled,
+                    privacy.hideBalances,
+                    privacy.lockGraceMinutes,
+                ) { biometric, hidden, grace ->
+                    PrivacyBits(biometric, hidden, grace)
+                },
                 rateText,
                 notice,
-            ) { lists, biometric, hidden, fx, message ->
+            ) { lists, privacyBits, fx, message ->
                 val names = lists.categories.associate { it.id to it.name }
                 SettingsUiState(
                     categories =
@@ -133,8 +140,9 @@ class SettingsViewModel
                                 learned = rule.isUserOverride,
                             )
                         },
-                    biometricEnabled = biometric,
-                    hideBalances = hidden,
+                    biometricEnabled = privacyBits.biometric,
+                    hideBalances = privacyBits.hidden,
+                    lockGraceMinutes = privacyBits.graceMinutes,
                     rates = fx,
                     notice = message,
                 )
@@ -157,6 +165,10 @@ class SettingsViewModel
 
         fun setHideBalances(hidden: Boolean) {
             viewModelScope.launch { privacy.setHideBalances(hidden) }
+        }
+
+        fun setLockGraceMinutes(minutes: Int) {
+            viewModelScope.launch { privacy.setLockGraceMinutes(minutes) }
         }
 
         fun saveAccount(
@@ -282,6 +294,12 @@ private data class LedgerLists(
     val accounts: List<AccountEntity>,
     val rules: List<MerchantRuleEntity>,
     val categories: List<CategoryEntity>,
+)
+
+private data class PrivacyBits(
+    val biometric: Boolean,
+    val hidden: Boolean,
+    val graceMinutes: Int,
 )
 
 private fun String.toBigDecimalOrNull(): BigDecimal? =

@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,11 @@ class PrivacyPreferences
 
         val biometricLockEnabled: Flow<Boolean> = store.data.map { prefs -> prefs[BIOMETRIC_LOCK] ?: true }
 
+        val lockGraceMinutes: Flow<Int> =
+            store.data.map { prefs ->
+                clampLockGrace(prefs[LOCK_GRACE_MINUTES] ?: DEFAULT_LOCK_GRACE_MINUTES)
+            }
+
         suspend fun setHideBalances(hidden: Boolean) {
             store.edit { prefs -> prefs[HIDE_BALANCES] = hidden }
             refreshRupeePulseWidget(context)
@@ -38,8 +44,22 @@ class PrivacyPreferences
             store.edit { prefs -> prefs[BIOMETRIC_LOCK] = enabled }
         }
 
+        suspend fun setLockGraceMinutes(minutes: Int) {
+            store.edit { prefs -> prefs[LOCK_GRACE_MINUTES] = clampLockGrace(minutes) }
+        }
+
         private companion object {
             val HIDE_BALANCES = booleanPreferencesKey("hide_balances")
             val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
+            val LOCK_GRACE_MINUTES = intPreferencesKey("lock_grace_minutes")
         }
+    }
+
+internal fun clampLockGrace(minutes: Int): Int =
+    when (minutes) {
+        LOCK_GRACE_IMMEDIATE_MINUTES,
+        LOCK_GRACE_SHORT_MINUTES,
+        LOCK_GRACE_LONG_MINUTES,
+        -> minutes
+        else -> DEFAULT_LOCK_GRACE_MINUTES
     }

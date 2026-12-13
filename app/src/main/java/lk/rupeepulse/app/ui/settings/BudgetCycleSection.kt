@@ -2,6 +2,7 @@ package lk.rupeepulse.app.ui.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lk.rupeepulse.app.core.theme.PrimaryText
@@ -23,13 +25,13 @@ fun BudgetCycleSection(viewModel: BudgetCycleViewModel = hiltViewModel()) {
     var draft by remember(saved) { mutableIntStateOf(saved) }
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "Starts on day $draft of each month",
-            style = MaterialTheme.typography.bodyLarge,
+            text = "Starts on day $draft",
+            style = MaterialTheme.typography.bodyMedium,
             color = PrimaryText,
         )
         Text(
-            text = "Budgets run from this day until the day before it next month. Days after 28 stay on the 28th.",
-            style = MaterialTheme.typography.bodyMedium,
+            text = "Budgets run until the day before this next month. Days after 28 stay on the 28th.",
+            style = MaterialTheme.typography.labelMedium,
             color = SecondaryText,
         )
         Slider(
@@ -38,6 +40,7 @@ fun BudgetCycleSection(viewModel: BudgetCycleViewModel = hiltViewModel()) {
             onValueChangeFinished = { viewModel.setDay(draft) },
             valueRange = CYCLE_MIN..CYCLE_MAX,
             steps = CYCLE_STEPS,
+            modifier = Modifier.fillMaxWidth().height(CycleSliderHeight),
         )
     }
 }
@@ -45,3 +48,4 @@ fun BudgetCycleSection(viewModel: BudgetCycleViewModel = hiltViewModel()) {
 private const val CYCLE_STEPS = 26
 private const val CYCLE_MIN = 1f
 private const val CYCLE_MAX = 28f
+private val CycleSliderHeight = 28.dp

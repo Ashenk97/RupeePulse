@@ -1,17 +1,18 @@
 package lk.rupeepulse.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -19,39 +20,43 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import lk.rupeepulse.app.core.database.model.AccountType
 import lk.rupeepulse.app.core.domain.CreditCycle
 import lk.rupeepulse.app.core.domain.UtilizationTone
-import lk.rupeepulse.app.core.theme.ExpenseRed
-import lk.rupeepulse.app.core.theme.Hairline
-import lk.rupeepulse.app.core.theme.IncomeGreen
+import lk.rupeepulse.app.core.theme.ExpenseRose
 import lk.rupeepulse.app.core.theme.MoneyAmountStyle
-import lk.rupeepulse.app.core.theme.PrimaryText
-import lk.rupeepulse.app.core.theme.SecondaryText
-import lk.rupeepulse.app.core.theme.SurfaceCard
-import lk.rupeepulse.app.core.theme.TransferBlue
+import lk.rupeepulse.app.core.theme.ObsidianBg
+import lk.rupeepulse.app.core.theme.PrimaryMint
+import lk.rupeepulse.app.core.theme.RimLightBottom
+import lk.rupeepulse.app.core.theme.RimLightTop
+import lk.rupeepulse.app.core.theme.TextMuted
+import lk.rupeepulse.app.core.theme.TextPrimary
+import lk.rupeepulse.app.core.theme.TextSecondary
 import lk.rupeepulse.app.core.theme.UtilizationAmber
 import lk.rupeepulse.app.ui.dashboard.AccountCardUi
 import lk.rupeepulse.app.ui.format.lkr
 
-private val SampathAmber = Color(0xFFFF8A3D)
-private val BocGold = Color(0xFFD4AF37)
-private val FrimiCyan = Color(0xFF22D3EE)
+private data class BankSatin(
+    val start: Color,
+    val end: Color,
+    val highlight: Color,
+)
 
 @Composable
 fun BankCardDeck(
@@ -67,24 +72,19 @@ fun BankCardDeck(
             BankCard(account = account, onLogCardPayment = onLogCardPayment)
         }
         item(key = "add-account") {
-            Surface(
+            Box(
                 modifier =
                     Modifier
-                        .width(240.dp)
-                        .height(210.dp)
+                        .width(CardWidth)
+                        .height(CardHeight)
+                        .fintechCard(CardRadius)
                         .clickable(onClick = onAddAccount),
-                color = SurfaceCard,
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, Hairline),
+                contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, tint = IncomeGreen)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, tint = PrimaryMint)
                     Spacer(Modifier.height(8.dp))
-                    Text("+ Add Account", style = MaterialTheme.typography.titleMedium, color = PrimaryText)
+                    Text("+ Add Account", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 }
             }
         }
@@ -96,41 +96,49 @@ private fun BankCard(
     account: AccountCardUi,
     onLogCardPayment: (Long) -> Unit,
 ) {
-    val glow = bankGlow(account.bankCode)
-    Surface(
+    val satin = bankSatin(account.bankCode)
+    val shape = RoundedCornerShape(CardRadius)
+    Box(
         modifier =
             Modifier
-                .width(240.dp)
-                .height(210.dp)
+                .width(CardWidth)
+                .height(CardHeight)
+                .clip(shape)
                 .drawBehind {
                     drawRect(
-                        brush = Brush.verticalGradient(listOf(glow.copy(alpha = 0.85f), Color.Transparent)),
-                        size = Size(size.width, 10.dp.toPx()),
+                        brush =
+                            Brush.linearGradient(
+                                colors = listOf(satin.start, satin.end),
+                                start = Offset.Zero,
+                                end = Offset(size.width, size.height),
+                            ),
                     )
-                },
-        color = SurfaceCard,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, Hairline),
+                    drawSatinArcs(satin.highlight)
+                }.border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(listOf(RimLightTop, RimLightBottom)),
+                    shape = shape,
+                ),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    account.bankCode,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = glow,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(account.syncedLabel, style = MaterialTheme.typography.labelMedium, color = SecondaryText)
+                BankBadge(code = account.bankCode, highlight = satin.highlight)
+                Spacer(Modifier.weight(1f))
+                Text(account.syncedLabel, style = MaterialTheme.typography.labelMedium, color = TextMuted)
             }
-            Text(maskedPan(account.maskedSuffix), style = MaterialTheme.typography.titleMedium, color = PrimaryText)
-            AnimatedRupeeText(text = lkr(account.balanceCents), style = MoneyAmountStyle, color = PrimaryText)
+            Text(maskedPan(account.maskedSuffix), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            AnimatedRupeeText(text = lkr(account.balanceCents), style = MoneyAmountStyle, color = TextPrimary)
             if (account.accountType == AccountType.CREDIT_CARD) {
-                UtilizationArc(account.cycle)
-                TextButton(onClick = { onLogCardPayment(account.id) }) {
-                    Text("Log payment", color = IncomeGreen)
+                Spacer(Modifier.weight(1f))
+                UtilizationBar(account.cycle)
+                TextButton(
+                    onClick = { onLogCardPayment(account.id) },
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Text("Log payment", color = satin.highlight, style = MaterialTheme.typography.labelMedium)
                 }
             } else {
                 Spacer(Modifier.weight(1f))
@@ -140,65 +148,91 @@ private fun BankCard(
 }
 
 @Composable
-private fun UtilizationArc(cycle: CreditCycle?) {
+private fun BankBadge(
+    code: String,
+    highlight: Color,
+) {
+    Text(
+        text = code,
+        style = MaterialTheme.typography.labelLarge,
+        color = highlight,
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(highlight.copy(alpha = BADGE_ALPHA))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun UtilizationBar(cycle: CreditCycle?) {
     val percent = cycle?.utilizationPercent
     val fraction = ((percent ?: 0).coerceIn(0, 100)) / 100f
     val color =
         when (cycle?.tone) {
-            UtilizationTone.EMERALD -> IncomeGreen
+            UtilizationTone.EMERALD -> PrimaryMint
             UtilizationTone.AMBER -> UtilizationAmber
-            UtilizationTone.CORAL -> ExpenseRed
-            null -> SecondaryText
+            UtilizationTone.CORAL -> ExpenseRose
+            null -> TextMuted
         }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Canvas(modifier = Modifier.size(52.dp)) {
-            val stroke = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-            drawArc(
-                color = Hairline,
-                startAngle = 150f,
-                sweepAngle = 240f,
-                useCenter = false,
-                topLeft = Offset(4.dp.toPx(), 4.dp.toPx()),
-                size = Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()),
-                style = stroke,
-            )
-            drawArc(
-                color = color,
-                startAngle = 150f,
-                sweepAngle = 240f * fraction,
-                useCenter = false,
-                topLeft = Offset(4.dp.toPx(), 4.dp.toPx()),
-                size = Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()),
-                style = stroke,
-            )
-        }
-        Column {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LinearProgressIndicator(
+            progress = { fraction },
+            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)),
+            color = color,
+            trackColor = ObsidianBg.copy(alpha = TRACK_ALPHA),
+            drawStopIndicator = {},
+        )
+        Text(
+            text = if (percent == null) "Set a credit limit" else "$percent% utilized",
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+        )
+        val closes = cycle?.daysUntilStatement
+        if (closes != null) {
+            val due = cycle.daysUntilDue?.let { " · Due ${it}d" } ?: ""
             Text(
-                text = if (percent == null) "Set a credit limit" else "$percent% utilized",
+                text = "Closes ${closes}d$due",
                 style = MaterialTheme.typography.labelMedium,
-                color = color,
+                color = TextSecondary,
             )
-            val closes = cycle?.daysUntilStatement
-            if (closes != null) {
-                val due = cycle.daysUntilDue?.let { " · Due ${it}d" } ?: ""
-                Text(
-                    text = "Closes ${closes}d$due",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = SecondaryText,
-                )
-            }
         }
     }
 }
 
-internal fun bankGlow(bankCode: String): Color =
+private fun DrawScope.drawSatinArcs(highlight: Color) {
+    val glow = highlight.copy(alpha = ARC_ALPHA)
+    drawArc(
+        color = glow,
+        startAngle = ARC_START_A,
+        sweepAngle = ARC_SWEEP_A,
+        useCenter = false,
+        topLeft = Offset(size.width * ARC_X_A, -size.height * ARC_Y_A),
+        size = Size(size.width * ARC_SIZE_A, size.height * ARC_SIZE_A),
+        style = Stroke(width = ARC_STROKE_A.dp.toPx()),
+    )
+    drawArc(
+        color = glow.copy(alpha = ARC_ALPHA * ARC_FADE),
+        startAngle = ARC_START_B,
+        sweepAngle = ARC_SWEEP_B,
+        useCenter = false,
+        topLeft = Offset(-size.width * ARC_X_B, size.height * ARC_Y_B),
+        size = Size(size.width * ARC_SIZE_BX, size.height * ARC_SIZE_BY),
+        style = Stroke(width = ARC_STROKE_B.dp.toPx()),
+    )
+}
+
+internal fun bankGlow(bankCode: String): Color = bankSatin(bankCode).highlight
+
+private fun bankSatin(bankCode: String): BankSatin =
     when (bankCode.uppercase()) {
-        "COMBANK" -> TransferBlue
-        "SAMPATH" -> SampathAmber
-        "HNB" -> IncomeGreen
-        "BOC" -> BocGold
-        "FRIMI" -> FrimiCyan
-        else -> Hairline
+        "COMBANK" -> BankSatin(ComBankStart, ComBankEnd, ComBankHighlight)
+        "SAMPATH" -> BankSatin(SampathStart, SampathEnd, SampathHighlight)
+        "HNB" -> BankSatin(HnbStart, HnbEnd, HnbHighlight)
+        "BOC" -> BankSatin(BocStart, BocEnd, BocHighlight)
+        "FRIMI", "NTB" -> BankSatin(FrimiStart, FrimiEnd, FrimiHighlight)
+        "CASH" -> BankSatin(CashStart, CashEnd, CashHighlight)
+        else -> BankSatin(FallbackStart, FallbackEnd, FallbackHighlight)
     }
 
 internal fun maskedPan(suffix: String): String {
@@ -206,3 +240,46 @@ internal fun maskedPan(suffix: String): String {
     val tail = if (digits.isNotEmpty()) digits.takeLast(4) else suffix.takeLast(4)
     return "•••• $tail"
 }
+
+private val CardWidth = 210.dp
+private val CardHeight = 132.dp
+private val CardRadius = 22.dp
+private const val BADGE_ALPHA = 0.16f
+private const val TRACK_ALPHA = 0.45f
+private const val ARC_ALPHA = 0.18f
+private const val ARC_FADE = 0.55f
+private const val ARC_START_A = -20f
+private const val ARC_SWEEP_A = 110f
+private const val ARC_X_A = 0.35f
+private const val ARC_Y_A = 0.25f
+private const val ARC_SIZE_A = 0.9f
+private const val ARC_STROKE_A = 18
+private const val ARC_START_B = 120f
+private const val ARC_SWEEP_B = 80f
+private const val ARC_X_B = 0.2f
+private const val ARC_Y_B = 0.35f
+private const val ARC_SIZE_BX = 0.7f
+private const val ARC_SIZE_BY = 0.8f
+private const val ARC_STROKE_B = 12
+
+private val ComBankStart = Color(0xFF0B192C)
+private val ComBankEnd = Color(0xFF172554)
+private val ComBankHighlight = Color(0xFF60A5FA)
+private val SampathStart = Color(0xFF1F1209)
+private val SampathEnd = Color(0xFF451A03)
+private val SampathHighlight = Color(0xFFFBBF24)
+private val HnbStart = Color(0xFF061E19)
+private val HnbEnd = Color(0xFF064E3B)
+private val HnbHighlight = Color(0xFF34D399)
+private val BocStart = Color(0xFF1C1917)
+private val BocEnd = Color(0xFF422006)
+private val BocHighlight = Color(0xFFFACC15)
+private val FrimiStart = Color(0xFF17112B)
+private val FrimiEnd = Color(0xFF311042)
+private val FrimiHighlight = Color(0xFFC084FC)
+private val CashStart = Color(0xFF18181B)
+private val CashEnd = Color(0xFF27272A)
+private val CashHighlight = Color(0xFFE2E8F0)
+private val FallbackStart = Color(0xFF0E1117)
+private val FallbackEnd = Color(0xFF161B26)
+private val FallbackHighlight = Color(0xFF94A3B8)
