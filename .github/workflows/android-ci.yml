@@ -84,8 +84,21 @@ jobs:
             exit 1
           fi
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          sdkroot="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$sdkroot" ]; then
+            echo "::error::Android SDK is not installed on this runner"
+            exit 1
+          fi
+          sdkmanager="$sdkroot/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            echo "::error::sdkmanager not found at $sdkmanager"
+            exit 1
+          fi
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Test, lint, and assemble debug
         run: chmod +x ./gradlew && ./gradlew testDebugUnitTest lintDebug assembleDebug
