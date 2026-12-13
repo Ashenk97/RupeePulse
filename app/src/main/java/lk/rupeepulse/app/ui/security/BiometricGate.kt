@@ -21,7 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -40,7 +40,11 @@ fun BiometricGate(
     lockManager: BiometricLockManager,
     content: @Composable () -> Unit,
 ) {
-    val activity = LocalContext.current as FragmentActivity
+    val activity = LocalActivity.current as? FragmentActivity
+    if (activity == null) {
+        content()
+        return
+    }
     val gate by lockManager.lockGate.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     DisposableEffect(activity, lockManager) {
