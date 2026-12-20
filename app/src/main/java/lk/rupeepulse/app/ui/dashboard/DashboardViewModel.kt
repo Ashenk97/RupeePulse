@@ -93,6 +93,7 @@ data class DashboardUiState(
     val hubBalanceCents: Long = 0,
     val categoryMonths: List<CategoryMonthTotal> = emptyList(),
     val cycleLabel: String = "",
+    val budgetLoadPercent: Int = 0,
 )
 
 data class MonthWindow(
@@ -260,6 +261,8 @@ class DashboardViewModel
         }
     }
 
+private const val PERCENT_SCALE = 100L
+
 internal fun monthWindow(
     nowMillis: Long,
     zone: ZoneId,
@@ -321,12 +324,17 @@ internal fun dashboardState(
         accounts
             .filter { it.accountType == AccountType.CREDIT_CARD }
             .sumOf { abs(it.balanceCents) }
+    val incomeCents = netOfReimbursement(cashflow.incomeCents, reimbursementIncomeCents)
+    val expenseCents = netOfReimbursement(cashflow.expenseCents, reimbursedExpenseCents)
+    val budgetedCents = categories.filterNot { it.isIncomeCategory }.sumOf { it.monthlyBudgetCents }
+    val budgetLoadPercent =
+        if (budgetedCents <= 0L) 0 else ((expenseCents * PERCENT_SCALE) / budgetedCents).toInt()
     return DashboardUiState(
         showPermissionCard = accessGranted == false && !permissionDismissed,
         liquidCents = liquidCents,
         creditUtilizedCents = creditUtilizedCents,
-        incomeCents = netOfReimbursement(cashflow.incomeCents, reimbursementIncomeCents),
-        expenseCents = netOfReimbursement(cashflow.expenseCents, reimbursedExpenseCents),
+        incomeCents = incomeCents,
+        expenseCents = expenseCents,
         owedToMeCents = owedToMeCents,
         accounts =
             accounts.map { account ->
@@ -349,6 +357,7 @@ internal fun dashboardState(
                 liquidNowCents = liquidCents,
                 movements = liquidDeltas(history, accounts.associate { it.id to it.accountType }),
             ),
+        budgetLoadPercent = budgetLoadPercent,
     )
 }
 

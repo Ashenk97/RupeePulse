@@ -14,12 +14,16 @@ import lk.rupeepulse.app.core.database.dao.CategoryDao
 import lk.rupeepulse.app.core.database.dao.SplitDao
 import lk.rupeepulse.app.core.database.dao.TransactionDao
 import lk.rupeepulse.app.core.database.entity.CategoryEntity
+import lk.rupeepulse.app.core.database.entity.TransactionEntity
 import lk.rupeepulse.app.core.database.model.MonthlyDebit
 import lk.rupeepulse.app.core.domain.DEFAULT_CYCLE_DAY
 import lk.rupeepulse.app.core.domain.applyReimbursements
 import lk.rupeepulse.app.core.domain.budgetCycle
 import lk.rupeepulse.app.core.security.SettingsPreferences
 import lk.rupeepulse.app.core.time.AppClock
+import lk.rupeepulse.app.ui.components.charts.MonthFlow
+import lk.rupeepulse.app.ui.components.charts.monthFlows
+import lk.rupeepulse.app.ui.components.charts.sixMonthStartMillis
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -80,6 +84,7 @@ data class BudgetsUiState(
     val categories: List<CategoryBudgetUi> = emptyList(),
     val daily: List<DaySpend> = emptyList(),
     val merchants: List<MerchantTotal> = emptyList(),
+    val monthFlows: List<MonthFlow> = emptyList(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -104,7 +109,8 @@ class BudgetsViewModel
                         categoryDao.observeAll(),
                         transactionDao.observeMonthlyDebits(cycle.startInclusiveMillis, cycle.endExclusiveMillis),
                         splitDao.observeReimbursedShares(),
-                    ) { categories, debits, reimbursed ->
+                        transactionDao.observeSince(sixMonthStartMillis(today, zone)),
+                    ) { categories, debits, reimbursed, history ->
                         val byTransaction = reimbursed.associate { it.transactionId to it.reimbursedCents }
                         budgetsState(
                             categories,
@@ -112,6 +118,7 @@ class BudgetsViewModel
                             today,
                             zone,
                             day,
+                            history,
                         )
                     }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), BudgetsUiState())
@@ -131,12 +138,14 @@ class BudgetsViewModel
         }
     }
 
+@Suppress("LongParameterList")
 internal fun budgetsState(
     categories: List<CategoryEntity>,
     debits: List<MonthlyDebit>,
     today: LocalDate,
     zone: ZoneId,
     cycleStartDay: Int = DEFAULT_CYCLE_DAY,
+    history: List<TransactionEntity> = emptyList(),
 ): BudgetsUiState {
     val expenseCategories = categories.filterNot { it.isIncomeCategory }
     val spentByCategory =
@@ -176,6 +185,7 @@ internal fun budgetsState(
             },
         daily = cycleDaily(debits, zone, cycle.start, today),
         merchants = topMerchants(debits),
+        monthFlows = monthFlows(history, today, zone),
     )
 }
 

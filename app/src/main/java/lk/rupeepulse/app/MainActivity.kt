@@ -72,6 +72,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val scope = rememberCoroutineScope()
             val hidden by privacyPreferences.hideBalances.collectAsStateWithLifecycle(initialValue = false)
+            val daylight by privacyPreferences.frostedDaylight.collectAsStateWithLifecycle(initialValue = false)
             val gate by lockManager.lockGate.collectAsStateWithLifecycle()
             var widgetOpen by remember { mutableStateOf(initialOpen) }
             var widgetTicket by remember { mutableIntStateOf(0) }
@@ -87,7 +88,7 @@ class MainActivity : FragmentActivity() {
                 activity.lifecycle.addObserver(observer)
                 onDispose { activity.lifecycle.removeObserver(observer) }
             }
-            RupeePulseTheme {
+            RupeePulseTheme(daylight = daylight) {
                 val navController = rememberNavController()
                 DisposableEffect(navController) {
                     val listener =

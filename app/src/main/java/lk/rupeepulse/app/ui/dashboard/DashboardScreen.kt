@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -33,7 +32,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,9 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,13 +58,11 @@ import lk.rupeepulse.app.core.database.model.AccountType
 import lk.rupeepulse.app.core.database.model.TransactionType
 import lk.rupeepulse.app.core.domain.AccountScope
 import lk.rupeepulse.app.core.domain.AccountScopeHolder
-import lk.rupeepulse.app.core.theme.AccentIndigo
-import lk.rupeepulse.app.core.theme.BalanceAmountStyle
+import lk.rupeepulse.app.core.theme.AquaCyan
 import lk.rupeepulse.app.core.theme.ExpenseRose
 import lk.rupeepulse.app.core.theme.IncomeTeal
 import lk.rupeepulse.app.core.theme.MoneyAmountStyle
-import lk.rupeepulse.app.core.theme.ObsidianBg
-import lk.rupeepulse.app.core.theme.PrimaryMint
+import lk.rupeepulse.app.core.theme.PillInk
 import lk.rupeepulse.app.core.theme.PrimaryText
 import lk.rupeepulse.app.core.theme.RupeePulseTheme
 import lk.rupeepulse.app.core.theme.SecondaryText
@@ -78,11 +71,15 @@ import lk.rupeepulse.app.core.theme.TextSecondary
 import lk.rupeepulse.app.core.theme.TransferSky
 import lk.rupeepulse.app.service.NotificationAccessHelper
 import lk.rupeepulse.app.ui.components.AccountScopeMenu
-import lk.rupeepulse.app.ui.components.AnimatedRupeeText
 import lk.rupeepulse.app.ui.components.BankCardDeck
 import lk.rupeepulse.app.ui.components.EmptyAccountsIllustration
 import lk.rupeepulse.app.ui.components.EmptyTransactionsIllustration
 import lk.rupeepulse.app.ui.components.OledEmptyState
+import lk.rupeepulse.app.ui.components.PulseMonogram
+import lk.rupeepulse.app.ui.components.bentoCard
+import lk.rupeepulse.app.ui.components.charts.BalanceWaveCard
+import lk.rupeepulse.app.ui.components.charts.BalanceWaveModel
+import lk.rupeepulse.app.ui.components.charts.heroPan
 import lk.rupeepulse.app.ui.components.fintechCard
 import lk.rupeepulse.app.ui.format.LocalHideBalances
 import lk.rupeepulse.app.ui.format.categoryIcon
@@ -179,14 +176,20 @@ internal fun DashboardContent(
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
-        HeroBalanceCard(
-            hero =
-                HeroBalanceUi(
-                    liquidCents = state.liquidCents,
-                    creditUtilizedCents = state.creditUtilizedCents,
-                    incomeCents = state.incomeCents,
-                    expenseCents = state.expenseCents,
-                    showCredit = state.accounts.any { it.accountType == AccountType.CREDIT_CARD },
+        BalanceWaveCard(
+            model =
+                BalanceWaveModel(
+                    balanceCents = state.liquidCents,
+                    maskedPan =
+                        heroPan(
+                            state.accounts
+                                .firstOrNull { it.accountType != AccountType.CREDIT_CARD }
+                                ?.maskedSuffix
+                                .orEmpty(),
+                        ),
+                    budgetLoadPercent = state.budgetLoadPercent,
+                    wave = state.pulse,
+                    changeCents = state.incomeCents - state.expenseCents,
                 ),
             modifier = Modifier.padding(horizontal = 20.dp),
         )
@@ -229,6 +232,7 @@ private fun DashboardHeader(
                 .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        PulseMonogram()
         AccountScopeMenu(
             label = "${state.scopeLabel} ▾",
             choices = state.scopeChoices,
@@ -243,7 +247,7 @@ private fun DashboardHeader(
             )
         }
         IconButton(onClick = nav.onPasteSms) {
-            Icon(Icons.Outlined.ContentPaste, contentDescription = "Paste SMS", tint = PrimaryMint)
+            Icon(Icons.Outlined.ContentPaste, contentDescription = "Paste SMS", tint = AquaCyan)
         }
     }
 }
@@ -280,71 +284,8 @@ private fun PermissionCard(
         )
         Button(
             onClick = onGrantAccess,
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryMint, contentColor = ObsidianBg),
+            colors = ButtonDefaults.buttonColors(containerColor = AquaCyan, contentColor = PillInk),
         ) { Text("Grant SMS Notification Access") }
-    }
-}
-
-private data class HeroBalanceUi(
-    val liquidCents: Long,
-    val creditUtilizedCents: Long,
-    val incomeCents: Long,
-    val expenseCents: Long,
-    val showCredit: Boolean,
-)
-
-@Composable
-private fun HeroBalanceCard(
-    hero: HeroBalanceUi,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(PrimaryMint.copy(alpha = HERO_MINT_ALPHA), Color.Transparent),
-                            center = Offset.Zero,
-                            radius = size.minDimension * HERO_MINT_RADIUS,
-                        ),
-                    )
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(AccentIndigo.copy(alpha = HERO_INDIGO_ALPHA), Color.Transparent),
-                            center = Offset(size.width, 0f),
-                            radius = size.minDimension * HERO_INDIGO_RADIUS,
-                        ),
-                    )
-                },
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .fintechCard(24.dp)
-                    .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("Total liquid", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
-            AnimatedRupeeText(text = lkr(hero.liquidCents), style = BalanceAmountStyle, color = TextPrimary)
-            Text(
-                text = "In ${lkr(hero.incomeCents)}  ·  Out ${lkr(hero.expenseCents)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-            )
-            if (hero.showCredit) {
-                Surface(color = ExpenseRose.copy(alpha = PILL_ALPHA), shape = RoundedCornerShape(999.dp)) {
-                    Text(
-                        text = "Credit utilized ${lkr(hero.creditUtilizedCents)}",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ExpenseRose,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -356,7 +297,10 @@ private fun RecentBlock(
     onPasteSms: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        modifier = modifier.bentoCard(22.dp).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Recent activity",
@@ -364,7 +308,7 @@ private fun RecentBlock(
                 color = TextPrimary,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onSeeAll) { Text("See all ›", color = PrimaryMint) }
+            TextButton(onClick = onSeeAll) { Text("See all ›", color = AquaCyan) }
         }
         if (transactions.isEmpty()) {
             OledEmptyState(
@@ -450,7 +394,7 @@ private fun parseHex(hex: String): Color {
     return Color(argb.toLong(16))
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF050608)
+@Preview(showBackground = true, backgroundColor = 0xFF07131E)
 @Composable
 @Suppress("UnusedPrivateMember")
 private fun DashboardPreview() {
@@ -495,8 +439,3 @@ private fun DashboardPreview() {
 private val SectionGap = 20.dp
 private val RowHeight = 64.dp
 private const val HOME_RECENT = 5
-private const val HERO_MINT_ALPHA = 0.14f
-private const val HERO_INDIGO_ALPHA = 0.12f
-private const val HERO_MINT_RADIUS = 0.95f
-private const val HERO_INDIGO_RADIUS = 0.9f
-private const val PILL_ALPHA = 0.14f

@@ -126,7 +126,7 @@ private fun AccountOption.toScope(): AccountScope =
 private fun TxKind.label(): String =
     when (this) {
         TxKind.ALL -> "All"
-        TxKind.EXPENSES -> "Expense"
-        TxKind.INCOME -> "Income"
+        TxKind.EXPENSES -> "Costs"
+        TxKind.INCOME -> "Inflow"
         TxKind.TRANSFERS -> "Transfer"
     }

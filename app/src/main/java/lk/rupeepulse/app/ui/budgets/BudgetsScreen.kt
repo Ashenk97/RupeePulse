@@ -6,16 +6,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,8 +33,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,25 +42,29 @@ import lk.rupeepulse.app.core.database.model.TransactionType
 import lk.rupeepulse.app.core.domain.AccountScope
 import lk.rupeepulse.app.core.domain.AccountScopeHolder
 import lk.rupeepulse.app.core.domain.parseAmountCents
+import lk.rupeepulse.app.core.theme.AquaCyan
+import lk.rupeepulse.app.core.theme.CobaltBlue
+import lk.rupeepulse.app.core.theme.CoralSoft
 import lk.rupeepulse.app.core.theme.ElevatedContainer
 import lk.rupeepulse.app.core.theme.ExpenseRed
-import lk.rupeepulse.app.core.theme.Hairline
 import lk.rupeepulse.app.core.theme.IncomeGreen
 import lk.rupeepulse.app.core.theme.MoneyAmountStyle
-import lk.rupeepulse.app.core.theme.OledBlack
-import lk.rupeepulse.app.core.theme.PrimaryMint
+import lk.rupeepulse.app.core.theme.NavyTrackMuted
+import lk.rupeepulse.app.core.theme.PillInk
 import lk.rupeepulse.app.core.theme.PrimaryText
 import lk.rupeepulse.app.core.theme.SecondaryText
-import lk.rupeepulse.app.core.theme.SurfaceCard
-import lk.rupeepulse.app.core.theme.TransferBlue
 import lk.rupeepulse.app.core.theme.UtilizationAmber
-import lk.rupeepulse.app.ui.components.CashflowPulseChart
+import lk.rupeepulse.app.ui.components.BentoSegmentedPillRow
+import lk.rupeepulse.app.ui.components.CircularRingBadge
 import lk.rupeepulse.app.ui.components.EmptyBudgetsIllustration
 import lk.rupeepulse.app.ui.components.OledEmptyState
-import lk.rupeepulse.app.ui.components.RadialCategoryHub
-import lk.rupeepulse.app.ui.components.RadialHubModel
+import lk.rupeepulse.app.ui.components.charts.DonutSlice
+import lk.rupeepulse.app.ui.components.charts.DualSplineComparisonChart
+import lk.rupeepulse.app.ui.components.charts.PillBarPoint
+import lk.rupeepulse.app.ui.components.charts.SegmentedDonutCard
+import lk.rupeepulse.app.ui.components.charts.VerticalPillBarChart
+import lk.rupeepulse.app.ui.components.charts.donutPalette
 import lk.rupeepulse.app.ui.components.fintechCard
-import lk.rupeepulse.app.ui.dashboard.DashboardViewModel
 import lk.rupeepulse.app.ui.format.categoryIcon
 import lk.rupeepulse.app.ui.format.lkr
 import lk.rupeepulse.app.ui.goals.SavingsGoalsSection
@@ -86,42 +86,15 @@ fun BudgetsScreen(
     var lens by rememberSaveable { mutableStateOf(BudgetsLens.Budgets.name) }
     var editing by remember { mutableStateOf<CategoryBudgetUi?>(null) }
     var quickSeed by remember { mutableStateOf<QuickEntrySeed?>(null) }
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        LensSwitcher(selected = BudgetsLens.valueOf(lens), onSelect = { lens = it.name })
-        when (BudgetsLens.valueOf(lens)) {
-            BudgetsLens.Budgets -> {
-                SavingsGoalsSection()
-                SummaryCard(state.summary)
-                Text("Categories", style = MaterialTheme.typography.titleMedium, color = PrimaryText)
-                state.categories.forEach { category ->
-                    CategoryBudgetCard(category, onClick = { editing = category })
-                }
-            }
-            BudgetsLens.Insights -> {
-                InsightsLens(onQuickSeed = { quickSeed = it })
-                Text("Top merchants", style = MaterialTheme.typography.titleMedium, color = PrimaryText)
-                if (state.merchants.isEmpty()) {
-                    OledEmptyState(
-                        illustration = { EmptyBudgetsIllustration() },
-                        title = "No spending this month",
-                        subtitle = "Set a category cap and the pace gauge will fill in as debits arrive.",
-                    )
-                } else {
-                    MerchantLeaderboard(state.merchants)
-                }
-            }
-            BudgetsLens.Bills -> {
-                UpcomingBillsSection(bills, onOpenSubscriptions)
-            }
-        }
-    }
+    PlanScaffold(
+        lens = BudgetsLens.valueOf(lens),
+        onLens = { lens = it.name },
+        state = state,
+        bills = bills,
+        onOpenSubscriptions = onOpenSubscriptions,
+        onEdit = { editing = it },
+        onQuickSeed = { quickSeed = it },
+    )
     editing?.let { category ->
         BudgetCapDialog(
             category = category,
@@ -138,63 +111,103 @@ fun BudgetsScreen(
 }
 
 @Composable
-private fun LensSwitcher(
-    selected: BudgetsLens,
-    onSelect: (BudgetsLens) -> Unit,
+@Suppress("LongParameterList")
+private fun PlanScaffold(
+    lens: BudgetsLens,
+    onLens: (BudgetsLens) -> Unit,
+    state: BudgetsUiState,
+    bills: lk.rupeepulse.app.ui.subscriptions.SubscriptionsUiState,
+    onOpenSubscriptions: () -> Unit,
+    onEdit: (CategoryBudgetUi) -> Unit,
+    onQuickSeed: (QuickEntrySeed) -> Unit,
 ) {
-    Row(
+    Column(
         modifier =
             Modifier
-                .fillMaxWidth()
-                .background(SurfaceCard, LensPillShape)
-                .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BudgetsLens.entries.forEach { lens ->
-            val active = lens == selected
-            Surface(
-                onClick = { onSelect(lens) },
-                color = if (active) PrimaryMint else Color.Transparent,
-                shape = LensPillShape,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = lens.name,
-                    modifier = Modifier.padding(vertical = 10.dp).fillMaxWidth(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (active) OledBlack else PrimaryText,
-                    textAlign = TextAlign.Center,
-                )
+        BentoSegmentedPillRow(
+            options = listOf("Budgets", "Insights", "Bills"),
+            selectedIndex = lens.ordinal,
+            onSelect = { onLens(BudgetsLens.entries[it]) },
+        )
+        when (lens) {
+            BudgetsLens.Budgets -> {
+                SavingsGoalsSection()
+                SummaryCard(state.summary)
+                Text("Categories", style = MaterialTheme.typography.titleMedium, color = PrimaryText)
+                state.categories.forEach { category ->
+                    CategoryBudgetCard(category, onClick = { onEdit(category) })
+                }
             }
+            BudgetsLens.Insights -> {
+                InsightsLens(state = state, onQuickSeed = onQuickSeed)
+                Text("Top merchants", style = MaterialTheme.typography.titleMedium, color = PrimaryText)
+                if (state.merchants.isEmpty()) {
+                    OledEmptyState(
+                        illustration = { EmptyBudgetsIllustration() },
+                        title = "No spending this month",
+                        subtitle = "Set a category cap and the pace gauge will fill in as debits arrive.",
+                    )
+                } else {
+                    MerchantLeaderboard(state.merchants)
+                }
+            }
+            BudgetsLens.Bills -> UpcomingBillsSection(bills, onOpenSubscriptions)
         }
     }
 }
 
 @Composable
-private fun InsightsLens(onQuickSeed: (QuickEntrySeed) -> Unit) {
-    val dash by hiltViewModel<DashboardViewModel>().uiState.collectAsStateWithLifecycle()
-    RadialCategoryHub(
-        model =
-            RadialHubModel(
-                accountLabel = dash.scopeLabel,
-                balanceCents = dash.hubBalanceCents,
-                choices = dash.scopeChoices,
-                categories = dash.categoryMonths,
-                onScope = AccountScopeHolder::select,
-            ),
-        onCategory = { categoryId, income ->
-            val scoped = AccountScopeHolder.current.value
-            onQuickSeed(
-                QuickEntrySeed(
-                    categoryId = categoryId,
-                    accountId = (scoped as? AccountScope.Account)?.id,
-                    type = if (income) TransactionType.CREDIT else TransactionType.DEBIT,
-                ),
-            )
-        },
+private fun InsightsLens(
+    state: BudgetsUiState,
+    onQuickSeed: (QuickEntrySeed) -> Unit,
+) {
+    val peak = state.monthFlows.maxOfOrNull { it.spendCents } ?: 0L
+    VerticalPillBarChart(
+        title = "Monthly spend",
+        points =
+            state.monthFlows.mapIndexed { index, flow ->
+                PillBarPoint(
+                    label = flow.label,
+                    cents = flow.spendCents,
+                    highlighted = flow.spendCents == peak || index == state.monthFlows.lastIndex,
+                )
+            },
     )
-    Text("30-day cashflow", style = MaterialTheme.typography.titleMedium, color = PrimaryText)
-    CashflowPulseChart(points = dash.pulse, modifier = Modifier.fintechCard(16.dp).padding(12.dp))
+    SegmentedDonutCard(
+        title = "Costs & budgets",
+        slices =
+            state.categories
+                .filter { it.spentCents > 0L }
+                .take(DONUT_SLICES)
+                .mapIndexed { index, category ->
+                    DonutSlice(category.name, category.spentCents, donutPalette(index))
+                },
+    )
+    DualSplineComparisonChart(
+        title = "Compare costs",
+        primary = state.monthFlows.map { it.spendCents },
+        comparison = state.monthFlows.map { it.inflowCents },
+        labels = state.monthFlows.map { it.label },
+    )
+    state.categories.firstOrNull()?.let { category ->
+        TextButton(
+            onClick = {
+                val scoped = AccountScopeHolder.current.value
+                onQuickSeed(
+                    QuickEntrySeed(
+                        categoryId = category.id,
+                        accountId = (scoped as? AccountScope.Account)?.id,
+                        type = TransactionType.DEBIT,
+                    ),
+                )
+            },
+        ) { Text("Log ${category.name}", color = AquaCyan) }
+    }
 }
 
 @Composable
@@ -226,8 +239,13 @@ private fun SummaryCard(summary: BudgetSummaryUi) {
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(summary.monthLabel, style = MaterialTheme.typography.labelLarge, color = SecondaryText)
-        Text(lkr(summary.spentCents), style = MoneyAmountStyle, color = PrimaryText)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(summary.monthLabel, style = MaterialTheme.typography.labelLarge, color = SecondaryText)
+                Text(lkr(summary.spentCents), style = MoneyAmountStyle, color = PrimaryText)
+            }
+            CircularRingBadge(percent = summary.pace.percent.coerceIn(0, PERCENT_CAP))
+        }
         Text(
             text = "of ${lkr(summary.budgetedCents)} budgeted",
             style = MaterialTheme.typography.bodyMedium,
@@ -296,26 +314,28 @@ private fun BudgetBar(pace: BudgetPace) {
         animationSpec = tween(durationMillis = BAR_SWEEP_MS),
         label = "budgetProgress",
     )
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(MarkerTrack)) {
-        val trackWidth = maxWidth
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(BarHeight),
-            color = toneColor(pace.tone),
-            trackColor = Hairline,
-            drawStopIndicator = {},
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(BarHeight)
+                .background(NavyTrackMuted, CapsuleShape),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth(progress)
+                    .height(BarHeight)
+                    .background(
+                        brush =
+                            if (pace.tone == BudgetTone.OVER) {
+                                Brush.horizontalGradient(listOf(CoralSoft, CoralSoft))
+                            } else {
+                                Brush.horizontalGradient(listOf(AquaCyan, CobaltBlue))
+                            },
+                        shape = CapsuleShape,
+                    ),
         )
-        if (trackWidth > 0.dp) {
-            val markerX = trackWidth * pace.markerPercent.coerceIn(0, MARKER_SCALE) / MARKER_SCALE
-            Box(
-                modifier =
-                    Modifier
-                        .offset(x = markerX)
-                        .width(MarkerWidth)
-                        .height(MarkerTrack)
-                        .background(PrimaryText),
-            )
-        }
     }
 }
 
@@ -350,8 +370,8 @@ private fun MerchantLeaderboard(merchants: List<MerchantTotal>) {
                 LinearProgressIndicator(
                     progress = { merchant.amountCents.toFloat() / top.toFloat() },
                     modifier = Modifier.fillMaxWidth().height(4.dp),
-                    color = TransferBlue,
-                    trackColor = Hairline,
+                    color = AquaCyan,
+                    trackColor = NavyTrackMuted,
                     drawStopIndicator = {},
                 )
             }
@@ -393,7 +413,7 @@ private fun BudgetCapDialog(
             Button(
                 onClick = { cents?.let(onSave) },
                 enabled = cents != null,
-                colors = ButtonDefaults.buttonColors(containerColor = IncomeGreen, contentColor = OledBlack),
+                colors = ButtonDefaults.buttonColors(containerColor = AquaCyan, contentColor = PillInk),
             ) { Text("Save") }
         },
         dismissButton = {
@@ -403,11 +423,10 @@ private fun BudgetCapDialog(
 }
 
 private const val BAR_SWEEP_MS = 600
-private const val MARKER_SCALE = 100
-private val MarkerTrack = 8.dp
-private val BarHeight = 4.dp
-private val MarkerWidth = 2.dp
-private val LensPillShape = RoundedCornerShape(percent = 50)
+private const val DONUT_SLICES = 5
+private const val PERCENT_CAP = 100
+private val BarHeight = 8.dp
+private val CapsuleShape = RoundedCornerShape(percent = 50)
 
 private fun toneColor(tone: BudgetTone): Color =
     when (tone) {

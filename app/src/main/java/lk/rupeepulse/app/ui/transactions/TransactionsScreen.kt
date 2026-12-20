@@ -44,14 +44,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import lk.rupeepulse.app.core.theme.AquaCyan
 import lk.rupeepulse.app.core.theme.ExpenseRed
 import lk.rupeepulse.app.core.theme.IncomeGreen
 import lk.rupeepulse.app.core.theme.MoneyAmountStyle
 import lk.rupeepulse.app.core.theme.OledBlack
-import lk.rupeepulse.app.core.theme.PrimaryMint
 import lk.rupeepulse.app.core.theme.PrimaryText
 import lk.rupeepulse.app.core.theme.SecondaryText
 import lk.rupeepulse.app.core.theme.SurfaceCard
+import lk.rupeepulse.app.ui.components.BentoSegmentedPillRow
 import lk.rupeepulse.app.ui.components.EmptySearchIllustration
 import lk.rupeepulse.app.ui.components.EmptyTransactionsIllustration
 import lk.rupeepulse.app.ui.components.OledEmptyState
@@ -62,8 +63,10 @@ private data class LedgerToolbarModel(
     val query: String,
     val monthLabel: String,
     val filtersActive: Boolean,
+    val kind: TxKind,
     val onQuery: (String) -> Unit,
     val onFilter: () -> Unit,
+    val onKind: (TxKind) -> Unit,
     val onStep: (Int) -> Unit,
 )
 
@@ -101,8 +104,10 @@ fun TransactionsScreen(
                 query = state.query,
                 monthLabel = state.monthLabel,
                 filtersActive = state.hasActiveFilters(),
+                kind = state.kind,
                 onQuery = viewModel::setQuery,
                 onFilter = { filterOpen = true },
+                onKind = viewModel::setKind,
                 onStep = viewModel::shiftMonth,
             ),
     )
@@ -230,7 +235,7 @@ private fun LedgerToolbar(model: LedgerToolbarModel) {
             )
             Box {
                 IconButton(onClick = model.onFilter) {
-                    Icon(Icons.Outlined.FilterList, contentDescription = "Filter", tint = PrimaryMint)
+                    Icon(Icons.Outlined.FilterList, contentDescription = "Filter", tint = AquaCyan)
                 }
                 if (model.filtersActive) {
                     Box(
@@ -239,11 +244,16 @@ private fun LedgerToolbar(model: LedgerToolbarModel) {
                                 .align(Alignment.TopEnd)
                                 .padding(10.dp)
                                 .size(8.dp)
-                                .background(PrimaryMint, CircleShape),
+                                .background(AquaCyan, CircleShape),
                     )
                 }
             }
         }
+        BentoSegmentedPillRow(
+            options = KIND_LABELS,
+            selectedIndex = KIND_ORDER.indexOf(model.kind).coerceAtLeast(0),
+            onSelect = { model.onKind(KIND_ORDER[it]) },
+        )
         MonthStepper(label = model.monthLabel, onStep = model.onStep)
     }
 }
@@ -346,3 +356,5 @@ private fun TransactionsUiState.hasActiveFilters(): Boolean =
         selectedTag != null
 
 private val PillShape = RoundedCornerShape(percent = 50)
+private val KIND_ORDER = listOf(TxKind.ALL, TxKind.EXPENSES, TxKind.INCOME, TxKind.TRANSFERS)
+private val KIND_LABELS = listOf("All", "Costs", "Inflow", "Transfer")

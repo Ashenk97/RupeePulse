@@ -64,6 +64,7 @@ data class SettingsUiState(
     val rules: List<SettingsRule> = emptyList(),
     val biometricEnabled: Boolean = false,
     val hideBalances: Boolean = false,
+    val frostedDaylight: Boolean = false,
     val lockGraceMinutes: Int = DEFAULT_LOCK_GRACE_MINUTES,
     val rates: Map<String, String> = emptyMap(),
     val notice: String? = null,
@@ -99,8 +100,9 @@ class SettingsViewModel
                     privacy.biometricLockEnabled,
                     privacy.hideBalances,
                     privacy.lockGraceMinutes,
-                ) { biometric, hidden, grace ->
-                    PrivacyBits(biometric, hidden, grace)
+                    privacy.frostedDaylight,
+                ) { biometric, hidden, grace, daylight ->
+                    PrivacyBits(biometric, hidden, grace, daylight)
                 },
                 rateText,
                 notice,
@@ -142,6 +144,7 @@ class SettingsViewModel
                         },
                     biometricEnabled = privacyBits.biometric,
                     hideBalances = privacyBits.hidden,
+                    frostedDaylight = privacyBits.daylight,
                     lockGraceMinutes = privacyBits.graceMinutes,
                     rates = fx,
                     notice = message,
@@ -165,6 +168,10 @@ class SettingsViewModel
 
         fun setHideBalances(hidden: Boolean) {
             viewModelScope.launch { privacy.setHideBalances(hidden) }
+        }
+
+        fun setFrostedDaylight(enabled: Boolean) {
+            viewModelScope.launch { privacy.setFrostedDaylight(enabled) }
         }
 
         fun setLockGraceMinutes(minutes: Int) {
@@ -300,6 +307,7 @@ private data class PrivacyBits(
     val biometric: Boolean,
     val hidden: Boolean,
     val graceMinutes: Int,
+    val daylight: Boolean,
 )
 
 private fun String.toBigDecimalOrNull(): BigDecimal? =

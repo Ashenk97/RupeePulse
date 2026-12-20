@@ -29,7 +29,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import lk.rupeepulse.app.core.database.model.TransactionType
-import lk.rupeepulse.app.core.theme.ObsidianBg
+import lk.rupeepulse.app.core.theme.LocalRupeePulseColors
 import lk.rupeepulse.app.core.theme.TextPrimary
 import lk.rupeepulse.app.service.EditCategoryRoute
 import lk.rupeepulse.app.service.EditCategoryScreen
@@ -89,12 +89,13 @@ fun RupeePulseNavHost(
         }
     }
     val selected = backStack?.destination.selectedTab()
+    val canvas = LocalRupeePulseColors.current.canvas
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = ObsidianBg,
+            containerColor = canvas,
             topBar = {
-                if (selected != null) {
+                if (selected != null && selected != TopLevelDestination.Dashboard) {
                     TopAppBar(
                         title = {
                             Text(
@@ -104,7 +105,7 @@ fun RupeePulseNavHost(
                         },
                         colors =
                             TopAppBarDefaults.topAppBarColors(
-                                containerColor = ObsidianBg,
+                                containerColor = canvas,
                                 titleContentColor = TextPrimary,
                             ),
                     )

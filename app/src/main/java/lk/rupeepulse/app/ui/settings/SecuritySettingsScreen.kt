@@ -32,11 +32,13 @@ import lk.rupeepulse.app.core.security.KeystoreBacking
 import lk.rupeepulse.app.core.security.LOCK_GRACE_IMMEDIATE_MINUTES
 import lk.rupeepulse.app.core.security.LOCK_GRACE_LONG_MINUTES
 import lk.rupeepulse.app.core.security.LOCK_GRACE_SHORT_MINUTES
+import lk.rupeepulse.app.core.theme.AquaCyan
 import lk.rupeepulse.app.core.theme.ExpenseRed
 import lk.rupeepulse.app.core.theme.IncomeGreen
-import lk.rupeepulse.app.core.theme.OledBlack
+import lk.rupeepulse.app.core.theme.PillInk
 import lk.rupeepulse.app.core.theme.SecondaryText
 import lk.rupeepulse.app.service.NotificationAccessHelper
+import lk.rupeepulse.app.ui.components.BentoSegmentedPillRow
 
 @Composable
 fun SecuritySettingsScreen(
@@ -47,6 +49,18 @@ fun SecuritySettingsScreen(
     val context = LocalContext.current
     val accessGranted = rememberNotificationAccess()
     SettingsSubScaffold(title = "Privacy & Security", onBack = onBack) {
+        SectionCard("Appearance") {
+            Text(
+                text = "Theme",
+                color = SecondaryText,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            BentoSegmentedPillRow(
+                options = listOf("Midnight Navy", "Frosted Daylight"),
+                selectedIndex = if (state.frostedDaylight) 1 else 0,
+                onSelect = { viewModel.setFrostedDaylight(it == 1) },
+            )
+        }
         SectionCard("Privacy") {
             ToggleRow(
                 title = "Biometric lock",
@@ -143,7 +157,7 @@ private fun SmsAccessContent(accessGranted: Boolean) {
     if (!accessGranted) {
         Button(
             onClick = { context.startActivity(NotificationAccessHelper.settingsIntent()) },
-            colors = ButtonDefaults.buttonColors(containerColor = IncomeGreen, contentColor = OledBlack),
+            colors = ButtonDefaults.buttonColors(containerColor = AquaCyan, contentColor = PillInk),
         ) {
             Text("Grant SMS Notification Access")
         }

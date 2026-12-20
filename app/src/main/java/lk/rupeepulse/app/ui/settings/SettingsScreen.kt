@@ -40,9 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lk.rupeepulse.app.BuildConfig
+import lk.rupeepulse.app.core.theme.AquaCyan
 import lk.rupeepulse.app.core.theme.ElevatedContainer
-import lk.rupeepulse.app.core.theme.IncomeGreen
-import lk.rupeepulse.app.core.theme.OledBlack
+import lk.rupeepulse.app.core.theme.PillInk
 import lk.rupeepulse.app.core.theme.PrimaryText
 import lk.rupeepulse.app.core.theme.SecondaryText
 import lk.rupeepulse.app.debug.BankSmsPreset
@@ -95,7 +95,7 @@ private fun HubRow(
             modifier = Modifier.size(40.dp).background(ElevatedContainer, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = IncomeGreen)
+            Icon(icon, contentDescription = null, tint = AquaCyan)
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = PrimaryText)
@@ -130,7 +130,11 @@ private fun DebugSmsRow(viewModel: SettingsViewModel = hiltViewModel()) {
                     Button(
                         onClick = { viewModel.simulateBankSms(preset) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = IncomeGreen, contentColor = OledBlack),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = AquaCyan,
+                                contentColor = PillInk,
+                            ),
                     ) {
                         Text(preset.label)
                     }

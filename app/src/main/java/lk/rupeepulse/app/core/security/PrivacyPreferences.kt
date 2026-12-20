@@ -28,6 +28,8 @@ class PrivacyPreferences
 
         val hideBalances: Flow<Boolean> = store.data.map { prefs -> prefs[HIDE_BALANCES] ?: false }
 
+        val frostedDaylight: Flow<Boolean> = store.data.map { prefs -> prefs[FROSTED_DAYLIGHT] ?: false }
+
         val biometricLockEnabled: Flow<Boolean> = store.data.map { prefs -> prefs[BIOMETRIC_LOCK] ?: true }
 
         val lockGraceMinutes: Flow<Int> =
@@ -40,6 +42,10 @@ class PrivacyPreferences
             refreshRupeePulseWidget(context)
         }
 
+        suspend fun setFrostedDaylight(enabled: Boolean) {
+            store.edit { prefs -> prefs[FROSTED_DAYLIGHT] = enabled }
+        }
+
         suspend fun setBiometricLockEnabled(enabled: Boolean) {
             store.edit { prefs -> prefs[BIOMETRIC_LOCK] = enabled }
         }
@@ -50,6 +56,7 @@ class PrivacyPreferences
 
         private companion object {
             val HIDE_BALANCES = booleanPreferencesKey("hide_balances")
+            val FROSTED_DAYLIGHT = booleanPreferencesKey("frosted_daylight")
             val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
             val LOCK_GRACE_MINUTES = intPreferencesKey("lock_grace_minutes")
         }

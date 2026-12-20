@@ -52,8 +52,8 @@ enum class TopLevelDestination(
     val icon: ImageVector,
     val route: Any,
 ) {
-    Dashboard("Dashboard", Icons.Outlined.SpaceDashboard, DashboardRoute),
-    Transactions("Transactions", Icons.Outlined.ReceiptLong, TransactionsRoute),
-    Budgets("Budgets", Icons.Outlined.PieChart, BudgetsRoute),
+    Dashboard("Home", Icons.Outlined.SpaceDashboard, DashboardRoute),
+    Transactions("Ledger", Icons.Outlined.ReceiptLong, TransactionsRoute),
+    Budgets("Plan", Icons.Outlined.PieChart, BudgetsRoute),
     Settings("Settings", Icons.Outlined.Settings, SettingsRoute),
 }

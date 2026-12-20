@@ -2,12 +2,34 @@
 
 Local-first ledger. Money is Long cents. `core/parser/` and `core/domain/search/` stay free of Android imports.
 
-## Obsidian & Aurora Fintech theme
+## 6. Midnight Navy & Cyan-Aqua Bento UI Conventions
 
-- Canvas `ObsidianBg` `#050608`. Cards `SurfaceCard` `#0E1117` / `SurfaceElevated` `#161B26` with rim-lit borders (`RimLightTop` `#2B3445` → `RimLightBottom` `#131720`) via `Modifier.fintechCard()`.
-- Accents: `PrimaryMint` `#34D399`, `AccentIndigo` `#818CF8`, `IncomeTeal` `#2DD4BF`, `ExpenseRose` `#FB7185`, `TransferSky` `#60A5FA`.
-- Text: `TextPrimary` `#F8FAFC`, `TextSecondary` `#94A3B8`, `TextMuted` `#64748B`. Floating nav dock `#11151E` @ 94% alpha.
-- Prefer jewel-tone category hex (`#FBBF24`, `#22D3EE`, `#A78BFA`, `#F472B6`, `#60A5FA`, `#34D399`, `#FB923C`, `#E879F9`). Do not revert to flat `#000000` / `#00E676`.
+- **Dual-Theme System (`Midnight Navy` Dark Default + `Frosted Daylight` Optional Light Mode):**
+  - **Deep Midnight Navy Tokens (Default):**
+    - `MidnightCanvas = #07131E` (base app canvas)
+    - `NavySurface = #0D1E2E` (primary bento card surface)
+    - `NavySurfaceElevated = #13293D` (active pills, modals, and raised elements)
+    - `NavyTrackMuted = #1B344B` (inactive chart bars, progress tracks, and dividers)
+    - `NavyBorderRim = #23425E` (`1.dp` vertical gradient card rim highlight)
+    - `TextPrimary = #F8FAFC`, `TextSecondary = #94A3B8`, `TextMuted = #64748B`
+  - **Frosted Daylight Tokens (Optional Light Theme):**
+    - `DaylightCanvas = #EEF3F8`, `DaylightCard = #F8FAFC`, `DaylightTrack = #DCE5EF`, `DaylightBorder = #FFFFFF` with subtle `6.dp` ambient elevation—always keeping the primary `BalanceWaveCard` in `NavySurface` (`#0D1E2E`) for visual anchor contrast.
+- **Brand & Data-Viz Accents:**
+  - Primary interactive gradient & active pills: `AquaCyan` (`#22D3EE`) -> `CobaltBlue` (`#3B82F6`), with `BrightTurquoise` (`#06B6D4`) and `DeepCerulean` (`#2563EB`) secondary chart stops.
+  - Semantic ledger tokens: `TealMint` (`#2DD4BF`) for Inflow/Credits, `CoralSoft` (`#FB7185`) for Costs/Expenses and budget overruns, `AquaCyan` (`#22D3EE`) for Transfers.
+  - Segmented Donut 5-stop oceanic palette: `#22D3EE` (Cyan), `#3B82F6` (Cobalt), `#0EA5E9` (Sky), `#2DD4BF` (Teal), `#1E3A5F` (Deep Navy).
+- **Standardized Bento & Chart Components (`ui/components/`):**
+  - `Modifier.bentoCard(cornerRadius = 22.dp)`: Standardized rounded bento container with vertical gradient rim border. `Modifier.fintechCard()` is an alias.
+  - `BentoSegmentedPillRow`: Inset pill selector with `AquaCyan` -> `CobaltBlue` active gradient pill and `#041019` dark label text.
+  - `CircularRingBadge`: `44.dp` radial progress ring for budget/credit load percentages.
+  - `BalanceWaveCard`: Hero balance card with `AnimatedRupeeText` (tabular figures `tnum`), `CircularRingBadge`, and dual-wave cyan/cobalt bottom spline.
+  - `VerticalPillBarChart`: Capsule-top monthly bar chart with muted slate-navy inactive bars (`#253B52`) and illuminated cyan-cobalt peak bars with floating value labels.
+  - `SegmentedDonutCard`: Thick `26.dp` segmented donut ring with `2.dp` gaps, center total, and 2-column percentage/amount legend.
+  - `DualSplineComparisonChart`: Smooth cubic-bezier dual-line chart with translucent cyan area gradient and glowing data point markers.
+- **Progressive Disclosure & Privacy Masking:**
+  - Never crowd top-level tabs with raw diagnostics or multi-row filter bars; keep Settings organized into 4 clean grouped rows (`Accounts & Cards`, `Categories & Rules`, `Privacy & Security`, `Backup & Data`).
+  - Respect `isBalanceHidden`: when enabled, mask all monetary values as `LKR ••••••` across screens and Glance widgets.
+- Do not revert to flat `#000000` / `#00E676` or the old Obsidian mint/indigo aurora.
 
 ## Zero-trust local security
 

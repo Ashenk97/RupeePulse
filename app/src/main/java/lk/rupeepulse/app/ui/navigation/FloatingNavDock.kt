@@ -29,11 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
-import lk.rupeepulse.app.core.theme.AccentIndigo
+import lk.rupeepulse.app.core.theme.AquaCyan
+import lk.rupeepulse.app.core.theme.CobaltBlue
 import lk.rupeepulse.app.core.theme.DockFill
-import lk.rupeepulse.app.core.theme.ObsidianBg
-import lk.rupeepulse.app.core.theme.PrimaryMint
-import lk.rupeepulse.app.core.theme.RimLightTop
+import lk.rupeepulse.app.core.theme.NavyBorderRim
+import lk.rupeepulse.app.core.theme.PillInk
 import lk.rupeepulse.app.core.theme.TextMuted
 import lk.rupeepulse.app.core.theme.TextPrimary
 
@@ -58,7 +58,7 @@ fun FloatingNavDock(
                     .height(DockHeight)
                     .clip(RoundedCornerShape(DockRadius))
                     .background(DockFill)
-                    .border(1.dp, RimLightTop, RoundedCornerShape(DockRadius))
+                    .border(1.dp, NavyBorderRim, RoundedCornerShape(DockRadius))
                     .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
@@ -76,7 +76,7 @@ fun FloatingNavDock(
                     .offset(y = (-10).dp)
                     .size(OrbSize)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(AccentIndigo, PrimaryMint)))
+                    .background(Brush.linearGradient(listOf(AquaCyan, CobaltBlue)))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -87,7 +87,7 @@ fun FloatingNavDock(
             Icon(
                 imageVector = Icons.Outlined.Add,
                 contentDescription = "Quick add",
-                tint = ObsidianBg,
+                tint = PillInk,
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -114,7 +114,7 @@ private fun DockTab(
         Icon(
             imageVector = destination.icon,
             contentDescription = destination.label,
-            tint = if (active) PrimaryMint else TextMuted,
+            tint = if (active) AquaCyan else TextMuted,
             modifier = Modifier.size(22.dp),
         )
         Text(

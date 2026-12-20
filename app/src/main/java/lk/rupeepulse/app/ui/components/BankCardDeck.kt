@@ -39,12 +39,12 @@ import androidx.compose.ui.unit.dp
 import lk.rupeepulse.app.core.database.model.AccountType
 import lk.rupeepulse.app.core.domain.CreditCycle
 import lk.rupeepulse.app.core.domain.UtilizationTone
+import lk.rupeepulse.app.core.theme.AquaCyan
 import lk.rupeepulse.app.core.theme.ExpenseRose
+import lk.rupeepulse.app.core.theme.MidnightCanvas
 import lk.rupeepulse.app.core.theme.MoneyAmountStyle
-import lk.rupeepulse.app.core.theme.ObsidianBg
-import lk.rupeepulse.app.core.theme.PrimaryMint
-import lk.rupeepulse.app.core.theme.RimLightBottom
-import lk.rupeepulse.app.core.theme.RimLightTop
+import lk.rupeepulse.app.core.theme.NavyBorderRim
+import lk.rupeepulse.app.core.theme.NavyTrackMuted
 import lk.rupeepulse.app.core.theme.TextMuted
 import lk.rupeepulse.app.core.theme.TextPrimary
 import lk.rupeepulse.app.core.theme.TextSecondary
@@ -82,7 +82,7 @@ fun BankCardDeck(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, tint = PrimaryMint)
+                    Icon(Icons.Outlined.Add, contentDescription = null, tint = AquaCyan)
                     Spacer(Modifier.height(8.dp))
                     Text("+ Add Account", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 }
@@ -116,7 +116,7 @@ private fun BankCard(
                     drawSatinArcs(satin.highlight)
                 }.border(
                     width = 1.dp,
-                    brush = Brush.verticalGradient(listOf(RimLightTop, RimLightBottom)),
+                    brush = Brush.verticalGradient(listOf(NavyBorderRim, NavyTrackMuted)),
                     shape = shape,
                 ),
     ) {
@@ -170,7 +170,7 @@ private fun UtilizationBar(cycle: CreditCycle?) {
     val fraction = ((percent ?: 0).coerceIn(0, 100)) / 100f
     val color =
         when (cycle?.tone) {
-            UtilizationTone.EMERALD -> PrimaryMint
+            UtilizationTone.EMERALD -> AquaCyan
             UtilizationTone.AMBER -> UtilizationAmber
             UtilizationTone.CORAL -> ExpenseRose
             null -> TextMuted
@@ -180,7 +180,7 @@ private fun UtilizationBar(cycle: CreditCycle?) {
             progress = { fraction },
             modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)),
             color = color,
-            trackColor = ObsidianBg.copy(alpha = TRACK_ALPHA),
+            trackColor = MidnightCanvas.copy(alpha = TRACK_ALPHA),
             drawStopIndicator = {},
         )
         Text(
@@ -262,24 +262,24 @@ private const val ARC_SIZE_BX = 0.7f
 private const val ARC_SIZE_BY = 0.8f
 private const val ARC_STROKE_B = 12
 
-private val ComBankStart = Color(0xFF0B192C)
-private val ComBankEnd = Color(0xFF172554)
-private val ComBankHighlight = Color(0xFF60A5FA)
-private val SampathStart = Color(0xFF1F1209)
-private val SampathEnd = Color(0xFF451A03)
-private val SampathHighlight = Color(0xFFFBBF24)
-private val HnbStart = Color(0xFF061E19)
-private val HnbEnd = Color(0xFF064E3B)
-private val HnbHighlight = Color(0xFF34D399)
-private val BocStart = Color(0xFF1C1917)
-private val BocEnd = Color(0xFF422006)
-private val BocHighlight = Color(0xFFFACC15)
-private val FrimiStart = Color(0xFF17112B)
-private val FrimiEnd = Color(0xFF311042)
-private val FrimiHighlight = Color(0xFFC084FC)
-private val CashStart = Color(0xFF18181B)
-private val CashEnd = Color(0xFF27272A)
-private val CashHighlight = Color(0xFFE2E8F0)
-private val FallbackStart = Color(0xFF0E1117)
-private val FallbackEnd = Color(0xFF161B26)
-private val FallbackHighlight = Color(0xFF94A3B8)
+private val ComBankStart = Color(0xFF0B1C2C)
+private val ComBankEnd = Color(0xFF10283E)
+private val ComBankHighlight = Color(0xFF22D3EE)
+private val SampathStart = Color(0xFF0A2438)
+private val SampathEnd = Color(0xFF163A58)
+private val SampathHighlight = Color(0xFF3B82F6)
+private val HnbStart = Color(0xFF08202C)
+private val HnbEnd = Color(0xFF0E3A44)
+private val HnbHighlight = Color(0xFF2DD4BF)
+private val BocStart = Color(0xFF0C2236)
+private val BocEnd = Color(0xFF1A3A5C)
+private val BocHighlight = Color(0xFF06B6D4)
+private val FrimiStart = Color(0xFF0D1E3A)
+private val FrimiEnd = Color(0xFF1E3A5F)
+private val FrimiHighlight = Color(0xFF60A5FA)
+private val CashStart = Color(0xFF0B1C2C)
+private val CashEnd = Color(0xFF13293D)
+private val CashHighlight = Color(0xFF22D3EE)
+private val FallbackStart = Color(0xFF0D1E2E)
+private val FallbackEnd = Color(0xFF13293D)
+private val FallbackHighlight = Color(0xFF22D3EE)

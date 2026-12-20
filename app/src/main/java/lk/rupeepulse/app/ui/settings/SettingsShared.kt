@@ -34,7 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import lk.rupeepulse.app.core.theme.IncomeGreen
-import lk.rupeepulse.app.core.theme.ObsidianBg
+import lk.rupeepulse.app.core.theme.LocalRupeePulseColors
 import lk.rupeepulse.app.core.theme.PrimaryText
 import lk.rupeepulse.app.core.theme.SecondaryText
 import lk.rupeepulse.app.ui.components.fintechCard
@@ -47,8 +47,9 @@ internal fun SettingsSubScaffold(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val canvas = LocalRupeePulseColors.current.canvas
     Scaffold(
-        containerColor = ObsidianBg,
+        containerColor = canvas,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
@@ -60,7 +61,7 @@ internal fun SettingsSubScaffold(
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
-                        containerColor = ObsidianBg,
+                        containerColor = canvas,
                         titleContentColor = PrimaryText,
                     ),
             )

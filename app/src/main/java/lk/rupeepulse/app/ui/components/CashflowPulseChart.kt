@@ -28,8 +28,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import lk.rupeepulse.app.core.theme.AccentIndigo
-import lk.rupeepulse.app.core.theme.PrimaryMint
+import lk.rupeepulse.app.core.theme.AquaCyan
+import lk.rupeepulse.app.core.theme.CobaltBlue
 import lk.rupeepulse.app.core.theme.TextPrimary
 import lk.rupeepulse.app.core.theme.TextSecondary
 import lk.rupeepulse.app.ui.format.lkr
@@ -111,15 +111,15 @@ fun CashflowPulseChart(
                 brush =
                     Brush.verticalGradient(
                         listOf(
-                            AccentIndigo.copy(alpha = FILL_TOP_ALPHA),
-                            PrimaryMint.copy(alpha = FILL_MID_ALPHA),
+                            CobaltBlue.copy(alpha = FILL_TOP_ALPHA),
+                            AquaCyan.copy(alpha = FILL_MID_ALPHA),
                             Color.Transparent,
                         ),
                     ),
             )
             drawPath(
                 path = line,
-                brush = Brush.horizontalGradient(listOf(AccentIndigo, PrimaryMint)),
+                brush = Brush.horizontalGradient(listOf(CobaltBlue, AquaCyan)),
                 style =
                     Stroke(
                         width = 2.5.dp.toPx(),
@@ -128,12 +128,12 @@ fun CashflowPulseChart(
                     ),
             )
             val end = coords.last()
-            drawCircle(color = PrimaryMint.copy(alpha = 0.28f), radius = 10.dp.toPx(), center = end)
-            drawCircle(color = PrimaryMint, radius = 4.dp.toPx(), center = end)
+            drawCircle(color = AquaCyan.copy(alpha = 0.28f), radius = 10.dp.toPx(), center = end)
+            drawCircle(color = AquaCyan, radius = 4.dp.toPx(), center = end)
             if (selected in coords.indices) {
                 val point = coords[selected]
                 drawLine(
-                    color = AccentIndigo.copy(alpha = 0.4f),
+                    color = CobaltBlue.copy(alpha = 0.4f),
                     start = Offset(point.x, 0f),
                     end = Offset(point.x, size.height),
                     strokeWidth = 1.dp.toPx(),
@@ -141,7 +141,7 @@ fun CashflowPulseChart(
                 val pillWidth = 22.dp.toPx()
                 val pillHeight = 12.dp.toPx()
                 drawRoundRect(
-                    brush = Brush.horizontalGradient(listOf(AccentIndigo, PrimaryMint)),
+                    brush = Brush.horizontalGradient(listOf(AquaCyan, CobaltBlue)),
                     topLeft = Offset(point.x - pillWidth / 2f, point.y - pillHeight / 2f),
                     size = Size(pillWidth, pillHeight),
                     cornerRadius = CornerRadius(pillHeight / 2f, pillHeight / 2f),
