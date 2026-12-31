@@ -128,6 +128,12 @@ private class FakeSplitDao : SplitDao {
         endExclusive: Long,
     ): Flow<Long> = flowOf(0)
 
+    override suspend fun getAll(): List<SplitEntryEntity> = rows.toList()
+
+    override suspend fun deleteAll() {
+        rows.clear()
+    }
+
     override suspend fun forTransaction(transactionId: Long): List<SplitEntryEntity> =
         rows.filter { it.transactionId == transactionId }
 

@@ -17,6 +17,11 @@ class LoggedNotificationTextTest {
     }
 
     @Test
+    fun `hides the amount when balances are masked`() {
+        assertEquals("Logged LKR •••••• at Keells", formatLoggedNotification(345_000L, "Keells", hidden = true))
+    }
+
+    @Test
     fun `listens to sms apps and the sri lankan banking apps`() {
         assertTrue("com.google.android.apps.messaging" in MONITORED_NOTIFICATION_PACKAGES)
         assertTrue("com.samsung.android.messaging" in MONITORED_NOTIFICATION_PACKAGES)

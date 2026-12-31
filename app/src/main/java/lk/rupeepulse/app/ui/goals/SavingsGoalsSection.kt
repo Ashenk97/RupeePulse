@@ -62,7 +62,9 @@ fun SavingsGoalsSection(
     val state by viewModel.ui.collectAsStateWithLifecycle()
     var creating by rememberSaveable { mutableStateOf(false) }
     var fundingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val funding = state.goals.find { it.id == fundingId }
+    val editing = state.goals.find { it.id == editingId }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -85,26 +87,75 @@ fun SavingsGoalsSection(
             )
         }
         state.goals.forEach { goal ->
-            GoalCard(goal = goal, onAddFunds = { fundingId = goal.id })
+            GoalCard(
+                goal = goal,
+                onAddFunds = { fundingId = goal.id },
+                onEdit = { editingId = goal.id },
+            )
         }
     }
-    if (creating) {
+    GoalSheets(
+        sheets =
+            GoalSheetState(
+                creating = creating,
+                funding = funding,
+                editing = editing,
+                accounts = state.accounts.map { it.id to it.displayName },
+            ),
+        viewModel = viewModel,
+        onCloseCreate = { creating = false },
+        onCloseFund = { fundingId = null },
+        onCloseEdit = { editingId = null },
+    )
+}
+
+private data class GoalSheetState(
+    val creating: Boolean,
+    val funding: SavingsGoalUi?,
+    val editing: SavingsGoalUi?,
+    val accounts: List<Pair<Long, String>>,
+)
+
+@Composable
+private fun GoalSheets(
+    sheets: GoalSheetState,
+    viewModel: SavingsGoalsViewModel,
+    onCloseCreate: () -> Unit,
+    onCloseFund: () -> Unit,
+    onCloseEdit: () -> Unit,
+) {
+    if (sheets.creating) {
         NewGoalSheet(
-            accounts = state.accounts.map { it.id to it.displayName },
-            onDismiss = { creating = false },
+            accounts = sheets.accounts,
+            onDismiss = onCloseCreate,
             onCreate = { title, targetCents, months, accountId ->
                 viewModel.create(title, targetCents, months, accountId)
-                creating = false
+                onCloseCreate()
             },
         )
     }
-    funding?.let { goal ->
+    sheets.funding?.let { goal ->
         AddFundsSheet(
             goal = goal,
-            onDismiss = { fundingId = null },
+            onDismiss = onCloseFund,
             onAdd = { cents ->
                 viewModel.addFunds(goal.id, cents)
-                fundingId = null
+                onCloseFund()
+            },
+        )
+    }
+    sheets.editing?.let { goal ->
+        EditGoalSheet(
+            goal = goal,
+            accounts = sheets.accounts,
+            onDismiss = onCloseEdit,
+            onSave = { title, targetCents, months, accountId ->
+                viewModel.update(goal.id, title, targetCents, months, accountId)
+                onCloseEdit()
+            },
+            onDelete = {
+                viewModel.delete(goal.id)
+                onCloseEdit()
             },
         )
     }
@@ -114,6 +165,7 @@ fun SavingsGoalsSection(
 private fun GoalCard(
     goal: SavingsGoalUi,
     onAddFunds: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     val color = parseHex(goal.colorHex)
     Surface(
@@ -145,8 +197,13 @@ private fun GoalCard(
                     style = MaterialTheme.typography.labelLarge,
                     color = color,
                 )
-                TextButton(onClick = onAddFunds) {
-                    Text("+ Add Funds", color = TransferBlue)
+                Row {
+                    TextButton(onClick = onAddFunds) {
+                        Text("+ Add Funds", color = TransferBlue)
+                    }
+                    TextButton(onClick = onEdit) {
+                        Text("Edit", color = SecondaryText)
+                    }
                 }
             }
         }
@@ -315,6 +372,147 @@ private fun NewGoalSheet(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun EditGoalSheet(
+    goal: SavingsGoalUi,
+    accounts: List<Pair<Long, String>>,
+    onDismiss: () -> Unit,
+    onSave: (String, Long, Int, Long?) -> Unit,
+    onDelete: () -> Unit,
+) {
+    var title by rememberSaveable(goal.id) { mutableStateOf(goal.title) }
+    var target by rememberSaveable(goal.id) { mutableStateOf(centsToKeypad(goal.targetAmountCents)) }
+    var months by rememberSaveable(goal.id) { mutableIntStateOf(KEEP_DATE) }
+    var accountId by rememberSaveable(goal.id) { mutableStateOf(goal.linkedAccountId) }
+    val targetCents = parseAmountCents(target)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = ElevatedContainer,
+    ) {
+        EditGoalForm(
+            draft = EditGoalDraft(title, target, months, accountId, accounts),
+            canSave = title.isNotBlank() && targetCents != null && targetCents > 0L,
+            actions =
+                EditGoalActions(
+                    onTitle = { title = it },
+                    onTarget = { target = it },
+                    onMonths = { months = it },
+                    onAccount = { accountId = it },
+                    onSave = onSave@{
+                        val parsed = targetCents ?: return@onSave
+                        onSave(title, parsed, months, accountId)
+                    },
+                    onDelete = onDelete,
+                ),
+        )
+    }
+}
+
+private data class EditGoalDraft(
+    val title: String,
+    val target: String,
+    val months: Int,
+    val accountId: Long?,
+    val accounts: List<Pair<Long, String>>,
+)
+
+private data class EditGoalActions(
+    val onTitle: (String) -> Unit,
+    val onTarget: (String) -> Unit,
+    val onMonths: (Int) -> Unit,
+    val onAccount: (Long?) -> Unit,
+    val onSave: () -> Unit,
+    val onDelete: () -> Unit,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EditGoalForm(
+    draft: EditGoalDraft,
+    canSave: Boolean,
+    actions: EditGoalActions,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Edit goal", style = MaterialTheme.typography.titleLarge, color = PrimaryText)
+        OutlinedTextField(
+            value = draft.title,
+            onValueChange = actions.onTitle,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Title") },
+            singleLine = true,
+            colors = sheetFieldColors(),
+            shape = RoundedCornerShape(16.dp),
+        )
+        OutlinedTextField(
+            value = draft.target,
+            onValueChange = actions.onTarget,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Target") },
+            singleLine = true,
+            colors = sheetFieldColors(),
+            shape = RoundedCornerShape(16.dp),
+        )
+        Text("Target date", style = MaterialTheme.typography.labelLarge, color = SecondaryText)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DATE_CHOICES.forEach { (value, label) ->
+                FilterChip(
+                    selected = draft.months == value,
+                    onClick = { actions.onMonths(value) },
+                    label = { Text(label) },
+                )
+            }
+        }
+        GoalAccountChips(draft, actions.onAccount)
+        Button(
+            onClick = actions.onSave,
+            enabled = canSave,
+            colors = ButtonDefaults.buttonColors(containerColor = TransferBlue, contentColor = OledBlack),
+        ) {
+            Text("Save goal")
+        }
+        TextButton(onClick = actions.onDelete) {
+            Text("Delete goal", color = SecondaryText)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GoalAccountChips(
+    draft: EditGoalDraft,
+    onAccount: (Long?) -> Unit,
+) {
+    if (draft.accounts.isEmpty()) return
+    Text("Linked account", style = MaterialTheme.typography.labelLarge, color = SecondaryText)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = draft.accountId == null,
+            onClick = { onAccount(null) },
+            label = { Text("None") },
+        )
+        draft.accounts.forEach { (id, name) ->
+            FilterChip(
+                selected = draft.accountId == id,
+                onClick = { onAccount(id) },
+                label = { Text(name) },
+            )
+        }
+    }
+}
+
+private const val KEEP_DATE = -1
+private val DATE_CHOICES = listOf(-1 to "Keep", 0 to "None", 6 to "6 mo", 12 to "12 mo", 24 to "24 mo")
 
 private fun parseHex(hex: String): Color {
     val normalized = hex.removePrefix("#")

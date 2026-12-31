@@ -48,6 +48,9 @@ data class CategoryBudgetUi(
     val spentCents: Long,
     val budgetCents: Long,
     val pace: BudgetPace,
+    val lastCycleSpentCents: Long = 0,
+    val paused: Boolean = false,
+    val statusLabel: String = "",
 )
 
 data class DaySpend(
@@ -99,18 +102,20 @@ class BudgetsViewModel
         clock: AppClock,
     ) : ViewModel() {
         private val zone = clock.zone()
-        private val today = Instant.ofEpochMilli(clock.now()).atZone(zone).toLocalDate()
 
         val uiState: StateFlow<BudgetsUiState> =
             settings.budgetCycleStartDay
                 .flatMapLatest { day ->
+                    val today = Instant.ofEpochMilli(clock.now()).atZone(zone).toLocalDate()
                     val cycle = budgetCycle(today, day, zone)
+                    val previous = budgetCycle(cycle.start.minusDays(1), day, zone)
                     combine(
                         categoryDao.observeAll(),
                         transactionDao.observeMonthlyDebits(cycle.startInclusiveMillis, cycle.endExclusiveMillis),
                         splitDao.observeReimbursedShares(),
                         transactionDao.observeSince(sixMonthStartMillis(today, zone)),
-                    ) { categories, debits, reimbursed, history ->
+                        transactionDao.observeMonthlyDebits(previous.startInclusiveMillis, previous.endExclusiveMillis),
+                    ) { categories, debits, reimbursed, history, previousDebits ->
                         val byTransaction = reimbursed.associate { it.transactionId to it.reimbursedCents }
                         budgetsState(
                             categories,
@@ -119,6 +124,7 @@ class BudgetsViewModel
                             zone,
                             day,
                             history,
+                            applyReimbursements(previousDebits, byTransaction),
                         )
                     }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), BudgetsUiState())
@@ -136,6 +142,13 @@ class BudgetsViewModel
                 categoryDao.updateBudget(categoryId, monthlyBudgetCents)
             }
         }
+
+        fun setPaused(
+            categoryId: Long,
+            paused: Boolean,
+        ) {
+            viewModelScope.launch { categoryDao.setPaused(categoryId, paused) }
+        }
     }
 
 @Suppress("LongParameterList")
@@ -146,14 +159,21 @@ internal fun budgetsState(
     zone: ZoneId,
     cycleStartDay: Int = DEFAULT_CYCLE_DAY,
     history: List<TransactionEntity> = emptyList(),
+    previousDebits: List<MonthlyDebit> = emptyList(),
 ): BudgetsUiState {
     val expenseCategories = categories.filterNot { it.isIncomeCategory }
+    val pausedIds = expenseCategories.filter { it.isPaused }.map { it.id }.toSet()
+    val activeDebits = debits.filter { it.categoryId == null || it.categoryId !in pausedIds }
     val spentByCategory =
         debits.groupBy { it.categoryId }.mapValues { (_, rows) ->
             rows.sumOf { it.amountCents }
         }
-    val budgeted = expenseCategories.sumOf { it.monthlyBudgetCents }
-    val spent = debits.sumOf { it.amountCents }
+    val previousByCategory =
+        previousDebits.groupBy { it.categoryId }.mapValues { (_, rows) ->
+            rows.sumOf { it.amountCents }
+        }
+    val budgeted = expenseCategories.filterNot { it.isPaused }.sumOf { it.monthlyBudgetCents }
+    val spent = activeDebits.sumOf { it.amountCents }
     val remaining = budgeted - spent
     val cycle = budgetCycle(today, cycleStartDay, zone)
     val pace = budgetPace(spent, budgeted).copy(markerPercent = cycle.markerPercent)
@@ -181,10 +201,18 @@ internal fun budgetsState(
                     pace =
                         budgetPace(categorySpent, category.monthlyBudgetCents)
                             .copy(markerPercent = cycle.markerPercent),
+                    lastCycleSpentCents = previousByCategory[category.id] ?: 0L,
+                    paused = category.isPaused,
+                    statusLabel =
+                        budgetStatusLabel(
+                            spentCents = categorySpent,
+                            budgetCents = category.monthlyBudgetCents,
+                            paused = category.isPaused,
+                        ),
                 )
             },
-        daily = cycleDaily(debits, zone, cycle.start, today),
-        merchants = topMerchants(debits),
+        daily = cycleDaily(activeDebits, zone, cycle.start, today),
+        merchants = topMerchants(activeDebits),
         monthFlows = monthFlows(history, today, zone),
     )
 }
@@ -206,6 +234,25 @@ internal fun cycleDaily(
         )
     }
 }
+
+internal fun budgetStatusLabel(
+    spentCents: Long,
+    budgetCents: Long,
+    paused: Boolean,
+): String {
+    val remaining = budgetCents - spentCents
+    return when {
+        paused -> "Paused"
+        budgetCents <= 0L -> "No cap"
+        spentCents > budgetCents -> "Over budget"
+        remaining == 0L -> "Fully spent"
+        remaining * PERCENT_BASE <= budgetCents * GOING_LOW_PERCENT -> "Going low"
+        else -> "On track"
+    }
+}
+
+private const val PERCENT_BASE = 100
+private const val GOING_LOW_PERCENT = 20
 
 internal fun budgetPace(
     spentCents: Long,

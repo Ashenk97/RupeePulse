@@ -116,6 +116,16 @@ class TransactionDetailViewModel
             }
         }
 
+        fun setExcludedFromBudget(
+            id: Long,
+            excluded: Boolean,
+        ) {
+            viewModelScope.launch {
+                transactionDao.setExcludedFromBudget(id, excluded)
+                transaction.value = transactionDao.getById(id)
+            }
+        }
+
         fun save(
             edits: TransactionEdits,
             onDone: () -> Unit,
@@ -200,6 +210,7 @@ fun TransactionDetailSheet(
     var counterAccountId by rememberSaveable(transaction.id) { mutableStateOf(transaction.counterAccountId) }
     var categoryId by rememberSaveable(transaction.id) { mutableStateOf(transaction.categoryId) }
     var learn by rememberSaveable(transaction.id) { mutableStateOf(false) }
+    var excluded by rememberSaveable(transaction.id) { mutableStateOf(transaction.excludedFromBudget) }
     var smsOpen by rememberSaveable(transaction.id) { mutableStateOf(false) }
     var splitOpen by rememberSaveable(transaction.id) { mutableStateOf(false) }
     var selectedSplits by remember(transaction.id) { mutableStateOf(emptyList<Long>()) }
@@ -230,6 +241,20 @@ fun TransactionDetailSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text("Transaction", style = MaterialTheme.typography.titleLarge, color = PrimaryText)
+            Text(
+                text = lkr(transaction.amountCents, signed = transaction.type == TransactionType.CREDIT),
+                style = MaterialTheme.typography.headlineSmall,
+                color = PrimaryText,
+            )
+            Text(
+                text = "${transaction.type.name.lowercase().replaceFirstChar { it.titlecase() }} · ${
+                    java.time.Instant.ofEpochMilli(transaction.timestamp)
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .toLocalDate()
+                }",
+                style = MaterialTheme.typography.bodyMedium,
+                color = SecondaryText,
+            )
             OutlinedTextField(
                 value = merchant,
                 onValueChange = { merchant = it },
@@ -317,6 +342,33 @@ fun TransactionDetailSheet(
                 colors = fields,
                 shape = RoundedCornerShape(16.dp),
             )
+            if (transaction.type == TransactionType.DEBIT) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = SurfaceCard,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Hairline),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Hide from budgets",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PrimaryText,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = excluded,
+                            onCheckedChange = { checked ->
+                                excluded = checked
+                                viewModel.setExcludedFromBudget(transaction.id, checked)
+                            },
+                        )
+                    }
+                }
+            }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = SurfaceCard,

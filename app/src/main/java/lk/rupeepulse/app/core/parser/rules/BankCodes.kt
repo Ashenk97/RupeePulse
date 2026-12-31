@@ -14,6 +14,11 @@ internal object BankCodes {
     const val NSB: String = "NSB"
     const val STANCHART: String = "STANCHART"
     const val PANASIA: String = "PANASIA"
+    const val CARGILLS: String = "CARGILLS"
+    const val GENIE: String = "GENIE"
+    const val HSBC: String = "HSBC"
+    const val UNION: String = "UNION"
+    const val AMANA: String = "AMANA"
     const val UNKNOWN: String = "UNKNOWN"
     private const val PEOPLESBANK: String = "PEOPLESBANK"
     private const val NATIONS: String = "NATIONS"
@@ -36,6 +41,11 @@ internal object BankCodes {
         listOf(
             STANCHART to STANCHART,
             PANASIA to PANASIA,
+            CARGILLS to CARGILLS,
+            GENIE to GENIE,
+            HSBC to HSBC,
+            UNION to UNION,
+            AMANA to AMANA,
             PEOPLESBANK to PEOPLES,
             PEOPLES to PEOPLES,
             NATIONS to NTB,

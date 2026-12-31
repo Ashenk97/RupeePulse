@@ -11,6 +11,22 @@ object GenericSlBankParserRule : BankParserRule {
             RegexOption.IGNORE_CASE,
         )
 
+    private val looseDebit =
+        Regex(
+            """(?<direction>debited|credited)\s+(?:by\s+|with\s+)?(?<currency>lkr|rs\.?|usd|eur|gbp|sgd|aud)\s*(?<amount>[0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+(?:for|at|from)\s+(?<merchant>.+?)\.""",
+            RegexOption.IGNORE_CASE,
+        )
+
+    private val extraBanks =
+        setOf(
+            BankCodes.CARGILLS,
+            BankCodes.GENIE,
+            BankCodes.HSBC,
+            BankCodes.UNION,
+            BankCodes.AMANA,
+            BankCodes.PANASIA,
+        )
+
     override fun tryParse(
         body: String,
         timestamp: Long,
@@ -21,16 +37,31 @@ object GenericSlBankParserRule : BankParserRule {
         if (resolvedBank in BankCodes.specificRuleBanks) {
             return null
         }
-        val match = standardAccount.find(body) ?: return null
-        val merchant = match.capture("merchant")
+        val match = standardAccount.find(body)
+        if (match != null) {
+            return assembleTransaction(
+                bankCode = resolvedBank,
+                accountSuffix = match.capture("suffix"),
+                isCard = mentionsCard(body),
+                direction = match.capture("direction"),
+                merchantRaw = match.capture("merchant"),
+                currencyToken = match.capture("currency"),
+                amountToken = match.capture("amount"),
+                body = body,
+                rawBody = rawBody,
+                timestamp = timestamp,
+            )
+        }
+        if (resolvedBank !in extraBanks) return null
+        val loose = looseDebit.find(body) ?: return null
         return assembleTransaction(
             bankCode = resolvedBank,
-            accountSuffix = match.capture("suffix"),
+            accountSuffix = MAIN_ACCOUNT_SUFFIX,
             isCard = mentionsCard(body),
-            direction = match.capture("direction"),
-            merchantRaw = merchant,
-            currencyToken = match.capture("currency"),
-            amountToken = match.capture("amount"),
+            direction = loose.capture("direction"),
+            merchantRaw = loose.capture("merchant"),
+            currencyToken = loose.capture("currency"),
+            amountToken = loose.capture("amount"),
             body = body,
             rawBody = rawBody,
             timestamp = timestamp,

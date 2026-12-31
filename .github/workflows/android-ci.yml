@@ -34,28 +34,24 @@ jobs:
           manifest="app/src/main/AndroidManifest.xml"
           parser="app/src/main/java/lk/rupeepulse/app/core/parser"
           domain="app/src/main/java/lk/rupeepulse/app/core/domain"
-          airgap_strip='android:name="android.permission.INTERNET" tools:node="remove"'
-
           echo "Checking manifest permissions"
           if grep -n "android.permission.READ_SMS" "$manifest"; then
             echo "::error::AndroidManifest.xml must not contain android.permission.READ_SMS"
             exit 1
           fi
 
-          internet_hits="$(grep -n "android.permission.INTERNET" "$manifest" || true)"
-          if [ -z "$internet_hits" ]; then
-            echo "::error::AndroidManifest.xml must keep the INTERNET strip (tools:node=\"remove\") so a library cannot merge the permission back in"
+          if ! grep -q 'android:name="android.permission.INTERNET"' "$manifest"; then
+            echo "::error::AndroidManifest.xml must grant INTERNET for the daily NTB rate fetch"
             exit 1
           fi
-          while IFS= read -r hit; do
-            case "$hit" in
-              *"$airgap_strip"*) ;;
-              *)
-                echo "::error::Forbidden INTERNET grant. Only the tools:node=\"remove\" strip is allowed: $hit"
-                exit 1
-                ;;
-            esac
-          done <<< "$internet_hits"
+          if grep -n 'android:name="android.permission.INTERNET".*tools:node="remove"' "$manifest"; then
+            echo "::error::INTERNET must stay granted for the daily NTB rate fetch"
+            exit 1
+          fi
+          if grep -n 'android:name="android.permission.ACCESS_NETWORK_STATE"' "$manifest" | grep -v 'tools:node="remove"'; then
+            echo "::error::ACCESS_NETWORK_STATE must stay stripped"
+            exit 1
+          fi
 
           echo "Checking for banned AI and network libraries"
           if grep -RInE 'mlkit|firebase|retrofit|okhttp|ktor' app/build.gradle.kts gradle/libs.versions.toml; then

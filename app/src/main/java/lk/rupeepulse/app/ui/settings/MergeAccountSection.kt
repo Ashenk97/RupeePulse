@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import lk.rupeepulse.app.core.database.DatabaseSeeder
 import lk.rupeepulse.app.core.database.dao.AccountDao
 import lk.rupeepulse.app.core.database.entity.AccountEntity
 import lk.rupeepulse.app.core.domain.AccountMaintenanceUseCase
@@ -76,15 +77,24 @@ fun MergeAccountSection(viewModel: AccountMergeViewModel = hiltViewModel()) {
     var targetId by remember { mutableStateOf<Long?>(null) }
     var confirm by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    if (accounts.size < 2) {
+        Text(
+            text = "Nothing to merge. Each bank account or card is stored once.",
+            color = SecondaryText,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        return
+    }
     Text(
-        text =
-            "Move every transaction and bill onto the account you keep, " +
-                "add the balances, and delete the duplicate.",
+        text = "Use this only when the same bank account or card was saved twice.",
         color = SecondaryText,
         style = MaterialTheme.typography.bodyMedium,
     )
-    Text("Move from", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
-    AccountChips(accounts, sourceId) { sourceId = it }
+    Text("Duplicate", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
+    AccountChips(
+        accounts.filter { it.bankCode != DatabaseSeeder.CASH_WALLET_BANK },
+        sourceId,
+    ) { sourceId = it }
     Text("Keep", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
     AccountChips(accounts, targetId) { targetId = it }
     notice?.let { Text(it, color = IncomeGreen, style = MaterialTheme.typography.labelMedium) }
@@ -94,35 +104,46 @@ fun MergeAccountSection(viewModel: AccountMergeViewModel = hiltViewModel()) {
         colors = ButtonDefaults.buttonColors(containerColor = ExpenseRed, contentColor = OledBlack),
     ) { Text("Merge Duplicate Account") }
     if (confirm && sourceId != null && targetId != null) {
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            containerColor = ElevatedContainer,
-            title = { Text("Merge these accounts?", color = PrimaryText) },
-            text = {
-                Text(
-                    "This cannot be undone. The account you move from is deleted.",
-                    color = SecondaryText,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val source = sourceId ?: return@Button
-                        val target = targetId ?: return@Button
-                        confirm = false
-                        viewModel.merge(source, target) { message ->
-                            notice = message
-                            sourceId = null
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = ExpenseRed, contentColor = OledBlack),
-                ) { Text("Merge") }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirm = false }) { Text("Cancel", color = SecondaryText) }
+        MergeConfirmDialog(
+            onDismiss = { confirm = false },
+            onConfirm = {
+                val source = sourceId ?: return@MergeConfirmDialog
+                val target = targetId ?: return@MergeConfirmDialog
+                confirm = false
+                viewModel.merge(source, target) { message ->
+                    notice = message
+                    sourceId = null
+                }
             },
         )
     }
+}
+
+@Composable
+private fun MergeConfirmDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ElevatedContainer,
+        title = { Text("Merge these accounts?", color = PrimaryText) },
+        text = {
+            Text(
+                "This cannot be undone. The duplicate account is deleted.",
+                color = SecondaryText,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = ExpenseRed, contentColor = OledBlack),
+            ) { Text("Merge") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = SecondaryText) }
+        },
+    )
 }
 
 @Composable

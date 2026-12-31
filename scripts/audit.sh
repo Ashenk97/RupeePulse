@@ -112,10 +112,15 @@ check_permissions() {
   local problems="" line granted name
   if [ ! -f "$manifest" ]; then
     add_finding "missing $manifest"
-    row "Zero-internet & permissions" 0 "manifest not found"
+    row "Network & permissions" 0 "manifest not found"
     return
   fi
-  for name in INTERNET READ_SMS RECEIVE_SMS; do
+  internet_granted="$(permission_granted INTERNET "$manifest" || true)"
+  if [ -z "$internet_granted" ]; then
+    problems="${problems}INTERNET "
+    add_finding "$manifest: android.permission.INTERNET must be granted for the daily NTB rate fetch"
+  fi
+  for name in ACCESS_NETWORK_STATE READ_SMS RECEIVE_SMS; do
     granted="$(permission_granted "$name" "$manifest" || true)"
     if [ -n "$granted" ]; then
       problems="${problems}${name} "
@@ -134,9 +139,9 @@ check_permissions() {
     add_finding "$manifest: allowBackup=\"false\" is missing"
   fi
   if [ -n "$problems" ]; then
-    row "Zero-internet & permissions" 0 "granted or backup enabled: ${problems}"
+    row "Network & permissions" 0 "permission or backup problem: ${problems}"
   else
-    row "Zero-internet & permissions" 1 "allowBackup=false; INTERNET stripped; SMS permissions absent"
+    row "Network & permissions" 1 "allowBackup=false; INTERNET granted; ACCESS_NETWORK_STATE stripped; SMS permissions absent"
   fi
 }
 

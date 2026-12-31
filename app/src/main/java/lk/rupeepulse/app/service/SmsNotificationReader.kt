@@ -44,6 +44,7 @@ private fun android.os.Bundle.messagingAlerts(): List<MessagingAlert> {
     }
 }
 
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.R)
 private fun styledMessages(raw: Array<Parcelable>): List<MessagingAlert> =
     Notification.MessagingStyle.Message.getMessagesFromBundleArray(raw).map { message ->
         val text = message.text?.toString() ?: ""

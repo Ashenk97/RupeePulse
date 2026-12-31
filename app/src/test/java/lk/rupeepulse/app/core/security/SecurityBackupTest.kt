@@ -1,18 +1,28 @@
 package lk.rupeepulse.app.core.security
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import lk.rupeepulse.app.core.database.dao.SavingsGoalDao
+import lk.rupeepulse.app.core.database.dao.SplitDao
 import lk.rupeepulse.app.core.database.entity.AccountEntity
 import lk.rupeepulse.app.core.database.entity.CategoryEntity
 import lk.rupeepulse.app.core.database.entity.MerchantRuleEntity
+import lk.rupeepulse.app.core.database.entity.SavingsGoalEntity
+import lk.rupeepulse.app.core.database.entity.SplitEntryEntity
 import lk.rupeepulse.app.core.database.entity.TransactionEntity
 import lk.rupeepulse.app.core.database.model.AccountType
+import lk.rupeepulse.app.core.database.model.PersonOwed
+import lk.rupeepulse.app.core.database.model.ReimbursedShare
 import lk.rupeepulse.app.core.database.model.TransactionSource
 import lk.rupeepulse.app.core.database.model.TransactionType
 import lk.rupeepulse.app.core.domain.FakeAccountDao
 import lk.rupeepulse.app.core.domain.FakeCategoryDao
 import lk.rupeepulse.app.core.domain.FakeMerchantRuleDao
+import lk.rupeepulse.app.core.domain.FakeRecurringItemDao
 import lk.rupeepulse.app.core.domain.FakeTransactionDao
 import lk.rupeepulse.app.core.domain.ImmediateTransactionRunner
+import lk.rupeepulse.app.core.domain.InMemoryExchangeRateStore
 import lk.rupeepulse.app.core.time.AppClock
 import lk.rupeepulse.app.ui.format.HIDDEN_LKR
 import lk.rupeepulse.app.ui.format.formatLkr
@@ -82,10 +92,17 @@ class SecurityBackupTest {
             val transactions = FakeTransactionDao()
             val manager =
                 BackupExportManager(
-                    accountDao = accounts,
-                    categoryDao = categories,
-                    merchantRuleDao = rules,
-                    transactionDao = transactions,
+                    stores =
+                        BackupStores(
+                            accountDao = accounts,
+                            categoryDao = categories,
+                            merchantRuleDao = rules,
+                            transactionDao = transactions,
+                            recurringItemDao = FakeRecurringItemDao(),
+                            splitDao = EmptySplitDao(),
+                            savingsGoalDao = EmptyGoalDao(),
+                            exchangeRateStore = InMemoryExchangeRateStore(),
+                        ),
                     transactionRunner = ImmediateTransactionRunner,
                     clock = FixedClock(),
                 )
@@ -194,4 +211,69 @@ class SecurityBackupTest {
 
         override fun zone(): ZoneId = ZoneId.of("Asia/Colombo")
     }
+}
+
+private class EmptySplitDao : SplitDao {
+    override fun observeOwedByPerson(): Flow<List<PersonOwed>> = flowOf(emptyList())
+
+    override fun observeTotalUnsettledCents(): Flow<Long> = flowOf(0)
+
+    override fun observeAll(): Flow<List<SplitEntryEntity>> = flowOf(emptyList())
+
+    override fun observeReimbursedShares(): Flow<List<ReimbursedShare>> = flowOf(emptyList())
+
+    override fun observeReimbursedExpenseCents(
+        startInclusive: Long,
+        endExclusive: Long,
+    ): Flow<Long> = flowOf(0)
+
+    override fun observeReimbursementIncomeCents(
+        startInclusive: Long,
+        endExclusive: Long,
+    ): Flow<Long> = flowOf(0)
+
+    override suspend fun getAll(): List<SplitEntryEntity> = emptyList()
+
+    override suspend fun deleteAll() = Unit
+
+    override suspend fun forTransaction(transactionId: Long): List<SplitEntryEntity> = emptyList()
+
+    override suspend fun getByIds(ids: List<Long>): List<SplitEntryEntity> = emptyList()
+
+    override suspend fun insert(entry: SplitEntryEntity): Long = entry.id
+
+    override suspend fun deleteForTransaction(transactionId: Long) = Unit
+
+    override suspend fun markSettled(
+        ids: List<Long>,
+        creditId: Long,
+        settledAt: Long,
+    ) = Unit
+}
+
+private class EmptyGoalDao : SavingsGoalDao {
+    override fun observeAll(): Flow<List<SavingsGoalEntity>> = flowOf(emptyList())
+
+    override suspend fun getById(id: Long): SavingsGoalEntity? = null
+
+    override suspend fun getAll(): List<SavingsGoalEntity> = emptyList()
+
+    override suspend fun deleteAll() = Unit
+
+    override suspend fun insert(goal: SavingsGoalEntity): Long = goal.id
+
+    override suspend fun updateSaved(
+        id: Long,
+        savedAmountCents: Long,
+    ) = Unit
+
+    override suspend fun updateDetails(
+        id: Long,
+        title: String,
+        targetAmountCents: Long,
+        targetDateMillis: Long?,
+        linkedAccountId: Long?,
+    ) = Unit
+
+    override suspend fun deleteById(id: Long) = Unit
 }

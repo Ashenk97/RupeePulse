@@ -4,6 +4,7 @@ import lk.rupeepulse.app.core.database.model.AccountType
 import lk.rupeepulse.app.core.database.model.TransactionType
 import lk.rupeepulse.app.core.parser.model.ParsedTransaction
 import lk.rupeepulse.app.core.parser.util.MoneyParser
+import lk.rupeepulse.app.core.parser.util.SmsFingerprint
 import lk.rupeepulse.app.core.parser.util.SmsHasher
 
 internal const val MAIN_ACCOUNT_SUFFIX: String = "MAIN"
@@ -13,7 +14,7 @@ internal const val CURRENCY_AMOUNT: String =
 
 private val labeledBalancePattern =
     Regex(
-        """(?i)(?:(?:avl|avail(?:able)?)\s+limit|(?:avl|avail(?:able)?|av)\.?\s*bal(?:ance)?|avlbal|avbal|av_bal|(?:your\s+)?bal(?:ance)?(?:\s+is)?|current\s+bal(?:ance)?)\s*:?\s*(?:lkr|rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
+        """(?i)(?:(?:avl|avail(?:able)?|av)\.?\s*bal(?:ance)?|avlbal|avbal|av_bal|(?:your\s+)?bal(?:ance)?(?:\s+is)?|current\s+bal(?:ance)?)\s*:?\s*(?:lkr|rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
     )
 
 private val unlabeledLkrBalancePattern =
@@ -27,6 +28,8 @@ private val trailingBalanceCurrency =
     )
 
 private val purchaseNarrative = Regex("""(?i)\b(?:pos|purchase|atm|qr)\b""")
+
+private val debitCardNarrative = Regex("""(?i)\bdebit\s+card\b""")
 
 private val transferNarrative =
     listOf("transfer", "ceft", "vishwa", "justpay", "lpay", "tfr")
@@ -78,7 +81,8 @@ internal fun resolveTransactionType(
     val directionLower = direction.lowercase()
     val purchase = purchaseNarrative.containsMatchIn(narrativeLower)
     val transfer = transferNarrative.any { it in narrativeLower }
-    if (transfer && !purchase) {
+    val fee = "fee" in narrativeLower
+    if (transfer && !purchase && !fee) {
         return TransactionType.TRANSFER
     }
     val incoming =
@@ -104,16 +108,20 @@ internal fun assembleTransaction(
     val type = resolveTransactionType(direction, merchant)
     val amountCents = MoneyParser.toCents(amountToken)
     val suffix = accountSuffix.ifBlank { MAIN_ACCOUNT_SUFFIX }
+    val debitCard = debitCardNarrative.containsMatchIn(rawBody) || debitCardNarrative.containsMatchIn(body)
     return ParsedTransaction(
         bankCode = bankCode,
         accountSuffix = suffix,
-        accountTypeHint = if (isCard) AccountType.CREDIT_CARD else AccountType.SAVINGS,
+        accountTypeHint = if (isCard && !debitCard) AccountType.CREDIT_CARD else AccountType.SAVINGS,
         type = type,
         amountCents = amountCents,
         currency = normalizeCurrency(currencyToken),
         merchantRaw = merchant,
         reportedBalanceCents = reportedBalanceCents(body),
-        smsHash = SmsHasher.hash(bankCode, suffix, type, amountCents, timestamp),
+        smsHash =
+            SmsHasher.hash(
+                SmsFingerprint(bankCode, suffix, type, amountCents, timestamp, merchant),
+            ),
         rawBody = rawBody,
         timestamp = timestamp,
     )

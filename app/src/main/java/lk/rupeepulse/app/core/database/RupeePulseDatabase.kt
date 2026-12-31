@@ -28,7 +28,7 @@ import lk.rupeepulse.app.core.database.entity.TransactionEntity
         SplitEntryEntity::class,
         SavingsGoalEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 @TypeConverters(FinanceConverters::class)

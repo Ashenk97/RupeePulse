@@ -189,7 +189,7 @@ private fun AirGapDetails(
         checks = withContext(Dispatchers.IO) { readAirGapChecks(context, backing(), listenerEnabled) }
     }
     SettingsPanel(
-        title = "Encryption & Air-Gap Details",
+        title = "Encryption & Network Details",
         subtitle = "Device checks",
         expanded = expanded,
         onToggle = { expanded = !expanded },

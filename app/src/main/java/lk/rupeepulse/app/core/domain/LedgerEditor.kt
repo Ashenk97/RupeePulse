@@ -3,6 +3,7 @@ package lk.rupeepulse.app.core.domain
 import lk.rupeepulse.app.core.database.dao.AccountDao
 import lk.rupeepulse.app.core.database.dao.TransactionDao
 import lk.rupeepulse.app.core.database.entity.TransactionEntity
+import lk.rupeepulse.app.core.database.model.AccountType
 import lk.rupeepulse.app.core.database.model.TransactionSource
 import lk.rupeepulse.app.core.database.model.TransactionType
 import javax.inject.Inject
@@ -92,32 +93,15 @@ class LedgerEditor
         suspend fun deleteForUndo(id: Long): TransactionEntity? =
             transactionRunner.inTransaction {
                 val existing = transactionDao.getById(id) ?: return@inTransaction null
-                if (adjustsBalance(existing)) {
-                    applyManualEffect(
-                        type = existing.type,
-                        amountCents = existing.amountCents,
-                        accountId = existing.accountId,
-                        counterAccountId = existing.counterAccountId,
-                        timestamp = existing.timestamp,
-                        reverse = true,
-                    )
-                }
                 transactionDao.deleteById(id)
+                reverseDeleted(existing)
                 existing
             }
 
         suspend fun restore(entity: TransactionEntity) {
             transactionRunner.inTransaction {
                 transactionDao.insert(entity)
-                if (adjustsBalance(entity)) {
-                    applyManualEffect(
-                        type = entity.type,
-                        amountCents = entity.amountCents,
-                        accountId = entity.accountId,
-                        counterAccountId = entity.counterAccountId,
-                        timestamp = entity.timestamp,
-                    )
-                }
+                reapply(entity)
             }
         }
 
@@ -192,6 +176,78 @@ class LedgerEditor
         ) {
             val account = accountDao.getById(accountId) ?: return
             accountDao.updateBalance(accountId, account.balanceCents + delta, timestamp)
+        }
+
+        private suspend fun reverseDeleted(entity: TransactionEntity) {
+            if (entity.source == TransactionSource.MANUAL) {
+                applyManualEffect(
+                    type = entity.type,
+                    amountCents = entity.amountCents,
+                    accountId = entity.accountId,
+                    counterAccountId = entity.counterAccountId,
+                    timestamp = entity.timestamp,
+                    reverse = true,
+                )
+                return
+            }
+            shiftCounter(entity, reverse = true)
+            val reported = entity.reportedBalanceCents
+            val card = accountDao.getById(entity.accountId)?.accountType == AccountType.CREDIT_CARD
+            if (reported != null && !card) {
+                val remaining = transactionDao.latestReportedBalance(entity.accountId)
+                if (remaining != null) {
+                    accountDao.updateBalance(entity.accountId, remaining, entity.timestamp)
+                } else {
+                    applyManualEffect(
+                        entity.type,
+                        entity.amountCents,
+                        entity.accountId,
+                        null,
+                        entity.timestamp,
+                        reverse = true,
+                    )
+                }
+            } else {
+                applyManualEffect(
+                    entity.type,
+                    entity.amountCents,
+                    entity.accountId,
+                    null,
+                    entity.timestamp,
+                    reverse = true,
+                )
+            }
+        }
+
+        private suspend fun reapply(entity: TransactionEntity) {
+            if (entity.source == TransactionSource.MANUAL) {
+                applyManualEffect(
+                    type = entity.type,
+                    amountCents = entity.amountCents,
+                    accountId = entity.accountId,
+                    counterAccountId = entity.counterAccountId,
+                    timestamp = entity.timestamp,
+                )
+                return
+            }
+            val reported = entity.reportedBalanceCents
+            val card = accountDao.getById(entity.accountId)?.accountType == AccountType.CREDIT_CARD
+            if (reported != null && !card) {
+                accountDao.updateBalance(entity.accountId, reported, entity.timestamp)
+            } else {
+                applyManualEffect(entity.type, entity.amountCents, entity.accountId, null, entity.timestamp)
+            }
+            shiftCounter(entity, reverse = false)
+        }
+
+        private suspend fun shiftCounter(
+            entity: TransactionEntity,
+            reverse: Boolean,
+        ) {
+            val counter = entity.counterAccountId ?: return
+            if (entity.type != TransactionType.TRANSFER) return
+            val delta = if (reverse) -entity.amountCents else entity.amountCents
+            shift(counter, delta, entity.timestamp)
         }
 
         private fun adjustsBalance(entity: TransactionEntity): Boolean =

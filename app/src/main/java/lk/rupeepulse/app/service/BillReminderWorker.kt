@@ -24,7 +24,6 @@ import lk.rupeepulse.app.MainActivity
 import lk.rupeepulse.app.R
 import lk.rupeepulse.app.core.database.dao.RecurringItemDao
 import lk.rupeepulse.app.core.database.entity.RecurringItemEntity
-import lk.rupeepulse.app.core.domain.REMINDER_WINDOW_MILLIS
 import lk.rupeepulse.app.core.domain.dueInLabel
 import lk.rupeepulse.app.core.security.PrivacyPreferences
 import lk.rupeepulse.app.core.time.AppClock
@@ -34,6 +33,14 @@ import java.util.concurrent.TimeUnit
 private const val WORK_NAME = "rupee_pulse_bill_reminder"
 private const val CHANNEL_ID = "rupee_pulse_bills"
 private const val CHANNEL_NAME = "Bill reminders"
+private const val HOURS_PER_DAY = 24L
+private const val MINUTES_PER_HOUR = 60L
+private const val SECONDS_PER_MINUTE = 60L
+private const val MILLIS_PER_SECOND = 1000L
+private const val MAX_LEAD_DAYS = 7
+private const val MIN_LEAD_DAYS = 1
+private const val TRIAL_NOTIFY_OFFSET = 10_000
+private const val DAY_MILLIS = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MILLIS_PER_SECOND
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -67,9 +74,20 @@ class BillReminderWorker(
                 BillReminderEntryPoint::class.java,
             )
         val now = entry.clock().now()
-        val due = entry.recurringItemDao().dueBetween(now, now + REMINDER_WINDOW_MILLIS)
+        val due =
+            entry.recurringItemDao().dueBetween(now, now + MAX_LEAD_DAYS * DAY_MILLIS).filter { item ->
+                val lead = item.reminderLeadDays.coerceIn(MIN_LEAD_DAYS, MAX_LEAD_DAYS) * DAY_MILLIS
+                item.nextDueTimestamp - now <= lead
+            }
+        val trials =
+            entry.recurringItemDao().getAll().filter { item ->
+                val ends = item.trialEndsAt ?: return@filter false
+                val lead = item.reminderLeadDays.coerceIn(MIN_LEAD_DAYS, MAX_LEAD_DAYS) * DAY_MILLIS
+                item.isActive && ends > now && ends - now <= lead
+            }
         val hidden = entry.privacyPreferences().hideBalances.first()
         due.forEach { item -> postReminder(item, now, hidden) }
+        trials.forEach { item -> postReminder(item, now, hidden, trial = true) }
         return Result.success()
     }
 
@@ -77,6 +95,7 @@ class BillReminderWorker(
         item: RecurringItemEntity,
         now: Long,
         hidden: Boolean,
+        trial: Boolean = false,
     ) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(
@@ -96,21 +115,28 @@ class BillReminderWorker(
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
+        val whenLabel =
+            if (trial) {
+                dueInLabel(now, item.trialEndsAt ?: item.nextDueTimestamp)
+            } else {
+                dueInLabel(now, item.nextDueTimestamp)
+            }
         val text =
-            "${item.merchantClean} · ${dueInLabel(now, item.nextDueTimestamp)} · " +
+            "${item.merchantClean} · $whenLabel · " +
                 formatLkr(item.expectedAmountCents, hidden = hidden)
         val notification =
             NotificationCompat
                 .Builder(applicationContext, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification_pulse)
-                .setContentTitle("Bill due soon")
+                .setContentTitle(if (trial) "Trial ending" else "Bill due soon")
                 .setContentText(text)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(open)
                 .build()
-        NotificationManagerCompat.from(applicationContext).notify(item.id.toInt(), notification)
+        val notifyId = if (trial) item.id.toInt() + TRIAL_NOTIFY_OFFSET else item.id.toInt()
+        NotificationManagerCompat.from(applicationContext).notify(notifyId, notification)
     }
 
     private fun ensureChannel() {
@@ -118,7 +144,7 @@ class BillReminderWorker(
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "A reminder two days before a recurring bill"
+                description = "A reminder before a recurring bill or a free trial ends"
             },
         )
     }

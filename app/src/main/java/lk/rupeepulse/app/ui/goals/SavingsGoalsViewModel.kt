@@ -27,6 +27,8 @@ data class SavingsGoalUi(
     val savedAmountCents: Long,
     val monthlyCents: Long?,
     val progress: Float,
+    val targetDateMillis: Long?,
+    val linkedAccountId: Long?,
 )
 
 data class SavingsGoalsUiState(
@@ -67,6 +69,8 @@ class SavingsGoalsViewModel
                                         zone = clock.zone(),
                                     ),
                                 progress = goalRingFraction(goal.savedAmountCents, goal.targetAmountCents),
+                                targetDateMillis = goal.targetDateMillis,
+                                linkedAccountId = goal.linkedAccountId,
                             )
                         },
                     accounts = accounts,
@@ -111,5 +115,44 @@ class SavingsGoalsViewModel
         ) {
             if (amountCents <= 0L) return
             viewModelScope.launch { savingsGoalDao.contribute(id, amountCents) }
+        }
+
+        fun update(
+            id: Long,
+            title: String,
+            targetAmountCents: Long,
+            monthsChoice: Int,
+            linkedAccountId: Long?,
+        ) {
+            val name = title.trim()
+            if (name.isEmpty() || targetAmountCents <= 0L) return
+            viewModelScope.launch {
+                val current = savingsGoalDao.getById(id) ?: return@launch
+                val targetDate =
+                    when (monthsChoice) {
+                        KEEP_TARGET_DATE -> current.targetDateMillis
+                        CLEAR_TARGET_DATE -> null
+                        else -> monthsFromNow(monthsChoice)
+                    }
+                savingsGoalDao.updateDetails(id, name, targetAmountCents, targetDate, linkedAccountId)
+            }
+        }
+
+        fun monthsFromNow(months: Int): Long {
+            val today = Instant.ofEpochMilli(clock.now()).atZone(clock.zone()).toLocalDate()
+            return today
+                .plusMonths(months.toLong())
+                .atStartOfDay(clock.zone())
+                .toInstant()
+                .toEpochMilli()
+        }
+
+        fun delete(id: Long) {
+            viewModelScope.launch { savingsGoalDao.deleteById(id) }
+        }
+
+        private companion object {
+            const val KEEP_TARGET_DATE = -1
+            const val CLEAR_TARGET_DATE = 0
         }
     }

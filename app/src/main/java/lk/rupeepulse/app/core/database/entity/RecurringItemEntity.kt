@@ -44,4 +44,8 @@ data class RecurringItemEntity(
     val isActive: Boolean,
     /** Remaining 0% card installments. Null means the bill continues. */
     val remainingInstallments: Int? = null,
+    /** Days before the due date when the reminder should fire. */
+    val reminderLeadDays: Int = 2,
+    /** Free-trial end. Null means the bill is already paid on its cycle. */
+    val trialEndsAt: Long? = null,
 )

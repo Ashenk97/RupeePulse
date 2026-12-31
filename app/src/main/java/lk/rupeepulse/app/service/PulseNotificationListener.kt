@@ -22,11 +22,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import lk.rupeepulse.app.MainActivity
 import lk.rupeepulse.app.R
 import lk.rupeepulse.app.core.domain.IngestionOutcome
 import lk.rupeepulse.app.core.domain.TransactionIngestionRepository
+import lk.rupeepulse.app.core.security.PrivacyPreferences
 import lk.rupeepulse.app.core.security.SettingsPreferences
 import lk.rupeepulse.app.core.time.AppClock
 import java.util.Locale
@@ -47,7 +49,12 @@ internal val MONITORED_NOTIFICATION_PACKAGES: Set<String> =
 fun formatLoggedNotification(
     amountCents: Long,
     merchant: String,
+    hidden: Boolean = false,
 ): String {
+    if (hidden) {
+        val name = merchant.trim().ifEmpty { "Unknown" }
+        return "Logged LKR •••••• at $name"
+    }
     val absolute = if (amountCents < 0) -amountCents else amountCents
     val rupees = absolute / 100
     val fraction = (absolute % 100).toInt()
@@ -66,6 +73,8 @@ class PulseNotificationListener : NotificationListenerService() {
     @Inject lateinit var ingestionRepository: TransactionIngestionRepository
 
     @Inject lateinit var settingsPreferences: SettingsPreferences
+
+    @Inject lateinit var privacyPreferences: PrivacyPreferences
 
     @Inject lateinit var appClock: AppClock
 
@@ -155,7 +164,7 @@ class PulseNotificationListener : NotificationListenerService() {
                             alert.timestamp,
                         )
                     if (outcome is IngestionOutcome.Recorded) {
-                        postLoggedNotification(outcome)
+                        postLoggedNotification(outcome, privacyPreferences.hideBalances.first())
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -181,7 +190,10 @@ class PulseNotificationListener : NotificationListenerService() {
         unlockRegistered = enabled
     }
 
-    private fun postLoggedNotification(recorded: IngestionOutcome.Recorded) {
+    private fun postLoggedNotification(
+        recorded: IngestionOutcome.Recorded,
+        hidden: Boolean,
+    ) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -205,7 +217,7 @@ class PulseNotificationListener : NotificationListenerService() {
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification_pulse)
                 .setContentTitle(CHANNEL_NAME)
-                .setContentText(formatLoggedNotification(recorded.amountCents, recorded.merchantClean))
+                .setContentText(formatLoggedNotification(recorded.amountCents, recorded.merchantClean, hidden))
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)

@@ -20,6 +20,12 @@ interface SavingsGoalDao {
     @Query("SELECT * FROM savings_goals WHERE id = :id")
     suspend fun getById(id: Long): SavingsGoalEntity?
 
+    @Query("SELECT * FROM savings_goals")
+    suspend fun getAll(): List<SavingsGoalEntity>
+
+    @Query("DELETE FROM savings_goals")
+    suspend fun deleteAll()
+
     @Insert
     suspend fun insert(goal: SavingsGoalEntity): Long
 
@@ -27,6 +33,24 @@ interface SavingsGoalDao {
     suspend fun updateSaved(
         id: Long,
         savedAmountCents: Long,
+    )
+
+    @Query(
+        """
+        UPDATE savings_goals
+        SET title = :title,
+            targetAmountCents = :targetAmountCents,
+            targetDateMillis = :targetDateMillis,
+            linkedAccountId = :linkedAccountId
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateDetails(
+        id: Long,
+        title: String,
+        targetAmountCents: Long,
+        targetDateMillis: Long?,
+        linkedAccountId: Long?,
     )
 
     @Query("DELETE FROM savings_goals WHERE id = :id")

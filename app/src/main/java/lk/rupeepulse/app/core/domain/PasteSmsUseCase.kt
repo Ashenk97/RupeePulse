@@ -4,6 +4,7 @@ import lk.rupeepulse.app.core.database.model.TransactionSource
 import lk.rupeepulse.app.core.database.model.TransactionType
 import lk.rupeepulse.app.core.parser.model.ParseResult
 import lk.rupeepulse.app.core.parser.rules.SriLankanBankParser
+import lk.rupeepulse.app.core.parser.util.SmsClock
 import lk.rupeepulse.app.core.security.ClipboardScrubber
 import java.util.Locale
 import javax.inject.Inject
@@ -44,7 +45,8 @@ class PasteSmsUseCase
         ): List<PastePreview> {
             val previews =
                 splitPastedSms(rawText).map { block ->
-                    when (val parsed = parser.parse(block.sender, block.body, receivedAt)) {
+                    val at = SmsClock.resolve(block.body, receivedAt)
+                    when (val parsed = parser.parse(block.sender, block.body, at)) {
                         is ParseResult.Ignored ->
                             PastePreview(
                                 sender = block.sender,
@@ -82,7 +84,8 @@ class PasteSmsUseCase
             var duplicateCount = 0
             var ignoredCount = 0
             for (block in splitPastedSms(rawText)) {
-                when (repository.ingestSms(block.sender, block.body, receivedAt, TransactionSource.PASTED)) {
+                val at = SmsClock.resolve(block.body, receivedAt)
+                when (repository.ingestSms(block.sender, block.body, at, TransactionSource.PASTED)) {
                     is IngestionOutcome.Recorded -> addedCount++
                     is IngestionOutcome.Duplicate -> duplicateCount++
                     is IngestionOutcome.Ignored -> ignoredCount++
@@ -98,7 +101,7 @@ class PasteSmsUseCase
 
 private val bankSenderHeader =
     Regex(
-        """^(?:from[:\s]+)?(combank|sampath|hnb|boc|seylan|ntb|nations|frimi|ndb|dfcc|peoples(?:bank)?|nsb|stanchart|panasia(?:bank)?)(?:[\s:\-]+(?:alert|alerts|bank|sms|digital|vishwa|card|cards))?\s*:?\s*$""",
+        """^(?:from[:\s]+)?(combank|sampath|hnb|boc|seylan|ntb|nations|frimi|ndb|dfcc|peoples(?:bank)?|nsb|stanchart|panasia(?:bank)?|cargills|genie|hsbc|union|amana)(?:[\s:\-]+(?:alert|alerts|bank|sms|digital|vishwa|card|cards))?\s*:?\s*$""",
         RegexOption.IGNORE_CASE,
     )
 

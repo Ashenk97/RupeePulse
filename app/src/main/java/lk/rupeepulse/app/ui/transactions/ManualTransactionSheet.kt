@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import lk.rupeepulse.app.core.database.DatabaseSeeder
 import lk.rupeepulse.app.core.database.dao.AccountDao
 import lk.rupeepulse.app.core.database.entity.AccountEntity
 import lk.rupeepulse.app.core.database.model.AccountType
@@ -77,10 +78,12 @@ class ManualTransactionViewModel
 
         fun save(
             entry: ManualEntry,
+            daysAgo: Int,
             onDone: () -> Unit,
         ) {
             viewModelScope.launch {
-                editor.recordManual(entry.copy(timestamp = clock.now()))
+                val stamp = clock.now() - daysAgo.coerceIn(0, MAX_BACKDATE_DAYS).toLong() * DAY_MILLIS
+                editor.recordManual(entry.copy(timestamp = stamp))
                 onDone()
             }
         }
@@ -88,14 +91,16 @@ class ManualTransactionViewModel
         fun useCashWallet(onReady: (Long) -> Unit) {
             viewModelScope.launch {
                 val existing =
-                    accounts.value.firstOrNull { it.accountType == AccountType.WALLET }
-                        ?: accountDao.findByBankAndSuffix("CASH", "MAIN")
+                    accountDao.findByBankAndSuffix(
+                        DatabaseSeeder.CASH_WALLET_BANK,
+                        DatabaseSeeder.CASH_WALLET_SUFFIX,
+                    ) ?: accounts.value.firstOrNull { it.accountType == AccountType.WALLET }
                 val id =
                     existing?.id ?: accountDao.insert(
                         AccountEntity(
-                            bankCode = "CASH",
-                            displayName = "CASH **MAIN",
-                            accountSuffix = "MAIN",
+                            bankCode = DatabaseSeeder.CASH_WALLET_BANK,
+                            displayName = DatabaseSeeder.CASH_WALLET_NAME,
+                            accountSuffix = DatabaseSeeder.CASH_WALLET_SUFFIX,
                             accountType = AccountType.WALLET,
                             balanceCents = 0,
                         ),
@@ -152,6 +157,7 @@ fun ManualTransactionSheet(
     var scanNote by rememberSaveable { mutableStateOf<String?>(null) }
     var accountId by rememberSaveable { mutableStateOf<Long?>(null) }
     var counterId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var daysAgo by rememberSaveable { mutableStateOf(0) }
     val type = TransactionType.valueOf(typeName)
     val cents = evaluateAmountCents(amount)
     val selectedAccount = accountId ?: accounts.firstOrNull()?.id
@@ -263,6 +269,16 @@ fun ManualTransactionSheet(
                 colors = sheetFieldColors(),
                 shape = RoundedCornerShape(16.dp),
             )
+            Text("Date", style = MaterialTheme.typography.labelLarge, color = SecondaryText)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to "Today", 1 to "Yesterday", 2 to "2 days ago").forEach { (value, label) ->
+                    FilterChip(
+                        selected = daysAgo == value,
+                        onClick = { daysAgo = value },
+                        label = { Text(label) },
+                    )
+                }
+            }
             Button(
                 onClick = { chooseReceipt = true },
                 colors = ButtonDefaults.buttonColors(containerColor = SurfaceCard, contentColor = PrimaryText),
@@ -289,6 +305,7 @@ fun ManualTransactionSheet(
                             timestamp = 0,
                             receiptImagePath = receiptPath,
                         ),
+                        daysAgo,
                         onDismiss,
                     )
                 },
@@ -332,6 +349,13 @@ internal fun applyKey(
             if (fraction.length > 2) current else next
         }
     }
+
+private const val HOURS_PER_DAY = 24L
+private const val MINUTES_PER_HOUR = 60L
+private const val SECONDS_PER_MINUTE = 60L
+private const val MILLIS_PER_SECOND = 1000L
+private const val MAX_BACKDATE_DAYS = 30
+private const val DAY_MILLIS = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MILLIS_PER_SECOND
 
 internal fun centsToKeypad(cents: Long): String {
     val rupees = cents / 100

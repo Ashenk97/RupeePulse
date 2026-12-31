@@ -36,6 +36,9 @@ interface ExchangeRateStore {
         currency: String,
         lkrPerUnit: BigDecimal,
     )
+
+    suspend fun snapshot(): Map<String, String> =
+        FxDefaults.rates.keys.associateWith { code -> lkrPerUnit(code).toPlainString() }
 }
 
 object FxDefaults {

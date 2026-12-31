@@ -53,6 +53,7 @@ object DatabaseModule {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
+                        MIGRATION_8_9,
                     ).build()
             val writable = database.openHelper.writableDatabase
             DatabaseSeeder.ensureCashWallet(writable)
@@ -174,5 +175,15 @@ val MIGRATION_7_8: Migration =
                 "CREATE INDEX IF NOT EXISTS `index_transactions_linkedTransferId` ON `transactions` (`linkedTransferId`)",
             )
             db.execSQL("ALTER TABLE recurring_items ADD COLUMN remainingInstallments INTEGER")
+        }
+    }
+
+val MIGRATION_8_9: Migration =
+    object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE transactions ADD COLUMN excludedFromBudget INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE categories ADD COLUMN isPaused INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE recurring_items ADD COLUMN reminderLeadDays INTEGER NOT NULL DEFAULT 2")
+            db.execSQL("ALTER TABLE recurring_items ADD COLUMN trialEndsAt INTEGER")
         }
     }

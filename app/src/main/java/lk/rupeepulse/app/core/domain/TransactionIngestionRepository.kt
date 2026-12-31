@@ -143,7 +143,7 @@ class TransactionIngestionRepository
             parsed: ParsedTransaction,
             source: TransactionSource,
         ): IngestionOutcome {
-            if (transactionDao.existsByHash(parsed.smsHash)) {
+            if (smsAlreadyRecorded(transactionDao, parsed, source)) {
                 return IngestionOutcome.Duplicate(parsed.smsHash)
             }
             val converted =
@@ -152,12 +152,12 @@ class TransactionIngestionRepository
                 } catch (error: IllegalArgumentException) {
                     return IngestionOutcome.Ignored(error.message ?: "Unknown currency")
                 }
-            val existing = accountDao.findByBankAndSuffix(parsed.bankCode, parsed.accountSuffix)
+            val existing = findAccount(parsed.bankCode, parsed.accountSuffix)
             val accountId =
                 existing?.id ?: accountDao.insert(
                     AccountEntity(
                         bankCode = parsed.bankCode,
-                        displayName = "${parsed.bankCode} **${parsed.accountSuffix}",
+                        displayName = smsAccountName(parsed.bankCode, parsed.accountSuffix),
                         accountSuffix = parsed.accountSuffix,
                         accountType = parsed.accountTypeHint,
                         currency = "LKR",
@@ -173,6 +173,7 @@ class TransactionIngestionRepository
                     currentCents = existing?.balanceCents ?: 0L,
                     parsed = parsed,
                     lkrAmountCents = converted.amountCents,
+                    accountType = accountType,
                 )
             accountDao.updateBalance(accountId, nextBalance, parsed.timestamp)
             val walletId = if (atmCash) ensureCashWallet(converted.amountCents, parsed.timestamp) else null
@@ -250,21 +251,43 @@ class TransactionIngestionRepository
             type: TransactionType,
             timestamp: Long,
         ): Boolean {
+            val windowStart = timestamp - TRANSFER_PAIR_WINDOW_MS
+            val windowEnd = timestamp + TRANSFER_PAIR_WINDOW_MS
             val opposite = oppositeLedgerType(type)
             val match =
-                if (opposite == null) {
-                    null
-                } else {
+                closestTransfer(
+                    when {
+                        opposite != null ->
+                            transactionDao.findTransferCandidates(
+                                accountId = accountId,
+                                amountCents = amountCents,
+                                oppositeType = opposite,
+                                startInclusive = windowStart,
+                                endInclusive = windowEnd,
+                            )
+                        else ->
+                            transactionDao.findTransferCandidates(
+                                accountId = accountId,
+                                amountCents = amountCents,
+                                oppositeType = TransactionType.DEBIT,
+                                startInclusive = windowStart,
+                                endInclusive = windowEnd,
+                            )
+                    },
+                    timestamp,
+                ) ?: if (type == TransactionType.DEBIT) {
                     closestTransfer(
                         transactionDao.findTransferCandidates(
                             accountId = accountId,
                             amountCents = amountCents,
-                            oppositeType = opposite,
-                            startInclusive = timestamp - TRANSFER_PAIR_WINDOW_MS,
-                            endInclusive = timestamp + TRANSFER_PAIR_WINDOW_MS,
+                            oppositeType = TransactionType.TRANSFER,
+                            startInclusive = windowStart,
+                            endInclusive = windowEnd,
                         ),
                         timestamp,
                     )
+                } else {
+                    null
                 }
             if (match != null) {
                 transactionDao.linkAsTransfer(transactionId, match.id)
@@ -321,12 +344,25 @@ class TransactionIngestionRepository
             )
         }
 
+        private suspend fun findAccount(
+            bankCode: String,
+            suffix: String,
+        ): AccountEntity? {
+            accountDao.findByBankAndSuffix(bankCode, suffix)?.let { return it }
+            return accountDao.getAll().firstOrNull { account ->
+                account.bankCode == bankCode && accountSuffixesMatch(account.accountSuffix, suffix)
+            }
+        }
+
         private fun reconciledBalance(
             currentCents: Long,
             parsed: ParsedTransaction,
             lkrAmountCents: Long,
+            accountType: AccountType,
         ): Long {
-            parsed.reportedBalanceCents?.let { return it }
+            if (accountType != AccountType.CREDIT_CARD) {
+                parsed.reportedBalanceCents?.let { return it }
+            }
             val delta =
                 when (parsed.type) {
                     TransactionType.CREDIT -> lkrAmountCents
@@ -362,6 +398,23 @@ class TransactionIngestionRepository
  * and a failed refresh must not roll back a ledger row that is already committed.
  */
 internal var homeWidgetRefreshEnabled: Boolean = true
+
+private fun smsAccountName(
+    bankCode: String,
+    suffix: String,
+): String = if (suffix == "MAIN") "$bankCode unassigned" else "$bankCode **$suffix"
+
+private suspend fun smsAlreadyRecorded(
+    transactionDao: TransactionDao,
+    parsed: ParsedTransaction,
+    source: TransactionSource,
+): Boolean {
+    val hashed = transactionDao.existsByHash(parsed.smsHash)
+    val existing = transactionDao.findByRawBody(parsed.rawBody)
+    val pastedAgain = source == TransactionSource.PASTED && existing != null
+    val crossedChannel = existing != null && existing.source != source
+    return hashed || pastedAgain || crossedChannel
+}
 
 internal suspend fun refreshRupeePulseWidget(context: Context) {
     if (!homeWidgetRefreshEnabled) return

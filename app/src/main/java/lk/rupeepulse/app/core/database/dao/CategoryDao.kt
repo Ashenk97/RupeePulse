@@ -44,4 +44,10 @@ interface CategoryDao {
         id: Long,
         monthlyBudgetCents: Long,
     )
+
+    @Query("UPDATE categories SET isPaused = :paused WHERE id = :id")
+    suspend fun setPaused(
+        id: Long,
+        paused: Boolean,
+    )
 }

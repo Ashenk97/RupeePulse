@@ -20,14 +20,14 @@ fun databaseIsSqlCipher(header: ByteArray?): Boolean {
     return !header.copyOf(SQLITE_PLAINTEXT.size).contentEquals(SQLITE_PLAINTEXT)
 }
 
-private val BLOCKED_NETWORK_PERMISSIONS =
-    setOf(
-        "android.permission.INTERNET",
-        "android.permission.ACCESS_NETWORK_STATE",
-    )
+private const val INTERNET_PERMISSION = "android.permission.INTERNET"
+private const val NETWORK_STATE_PERMISSION = "android.permission.ACCESS_NETWORK_STATE"
 
-fun networkPermissionsAbsent(requestedPermissions: Array<String>?): Boolean =
-    requestedPermissions?.none { it in BLOCKED_NETWORK_PERMISSIONS } ?: true
+fun internetGranted(requestedPermissions: Array<String>?): Boolean =
+    requestedPermissions?.contains(INTERNET_PERMISSION) == true
+
+fun networkStateAbsent(requestedPermissions: Array<String>?): Boolean =
+    requestedPermissions?.none { it == NETWORK_STATE_PERMISSION } ?: true
 
 fun airGapChecks(
     databaseHeader: ByteArray?,
@@ -38,7 +38,9 @@ fun airGapChecks(
 ): List<AirGapCheck> {
     val cipher = databaseIsSqlCipher(databaseHeader)
     val keystoreOk = backing == KeystoreBacking.STRONGBOX || backing == KeystoreBacking.TEE
-    val airGap = networkPermissionsAbsent(requestedPermissions)
+    val internet = internetGranted(requestedPermissions)
+    val noNetworkState = networkStateAbsent(requestedPermissions)
+    val networkOk = internet && noNetworkState
     val shield = flagSecure && listenerEnabled
     return listOf(
         AirGapCheck(
@@ -58,14 +60,14 @@ fun airGapChecks(
             ok = keystoreOk,
         ),
         AirGapCheck(
-            label = "Zero-Internet air-gap",
+            label = "NTB rate network scope",
             detail =
-                if (airGap) {
-                    "INTERNET and ACCESS_NETWORK_STATE absent"
-                } else {
-                    "A network permission is declared"
+                when {
+                    networkOk -> "INTERNET granted for daily NTB rates; ACCESS_NETWORK_STATE absent"
+                    !internet -> "INTERNET is missing, so NTB rates cannot update"
+                    else -> "ACCESS_NETWORK_STATE is declared"
                 },
-            ok = airGap,
+            ok = networkOk,
         ),
         AirGapCheck(
             label = "Screen shield and listener",

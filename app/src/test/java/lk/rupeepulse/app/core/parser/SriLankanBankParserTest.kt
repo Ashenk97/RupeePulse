@@ -6,6 +6,7 @@ import lk.rupeepulse.app.core.parser.model.ParseResult
 import lk.rupeepulse.app.core.parser.model.ParsedTransaction
 import lk.rupeepulse.app.core.parser.rules.SriLankanBankParser
 import lk.rupeepulse.app.core.parser.util.MoneyParser
+import lk.rupeepulse.app.core.parser.util.SmsFingerprint
 import lk.rupeepulse.app.core.parser.util.SmsHasher
 import lk.rupeepulse.app.core.parser.util.SmsPreFilter
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -106,8 +107,8 @@ class SriLankanBankParserTest {
         assertNotEquals(first.smsHash, outsideWindow.smsHash)
         assertNotEquals(first.smsHash, differentAmount.smsHash)
         assertNotEquals(
-            SmsHasher.hash("COMBANK", "4521", TransactionType.DEBIT, 345_000L, bucketStart),
-            SmsHasher.hash("COMBANK", "4521", TransactionType.CREDIT, 345_000L, bucketStart),
+            SmsHasher.hash(SmsFingerprint("COMBANK", "4521", TransactionType.DEBIT, 345_000L, bucketStart)),
+            SmsHasher.hash(SmsFingerprint("COMBANK", "4521", TransactionType.CREDIT, 345_000L, bucketStart)),
         )
         assertEquals(64, first.smsHash.length)
         assertTrue(first.smsHash.all { it in '0'..'9' || it in 'a'..'f' })
@@ -166,11 +167,14 @@ class SriLankanBankParserTest {
 
     private fun expectedHash(transaction: ParsedTransaction): String =
         SmsHasher.hash(
-            bankCode = transaction.bankCode,
-            accountSuffix = transaction.accountSuffix,
-            type = transaction.type,
-            amountCents = transaction.amountCents,
-            timestamp = transaction.timestamp,
+            SmsFingerprint(
+                bankCode = transaction.bankCode,
+                accountSuffix = transaction.accountSuffix,
+                type = transaction.type,
+                amountCents = transaction.amountCents,
+                timestamp = transaction.timestamp,
+                merchant = transaction.merchantRaw,
+            ),
         )
 
     companion object {
@@ -308,7 +312,7 @@ class SriLankanBankParserTest {
                     type = TransactionType.DEBIT,
                     amountCents = 499_000L,
                     merchantRaw = "UBER EATS",
-                    reportedBalanceCents = 19_501_000L,
+                    reportedBalanceCents = null,
                 ),
                 parseCase(
                     name = "BOC ATM debit",
@@ -396,7 +400,7 @@ class SriLankanBankParserTest {
                     type = TransactionType.DEBIT,
                     amountCents = 215_000L,
                     merchantRaw = "UBER",
-                    reportedBalanceCents = 4_785_000L,
+                    reportedBalanceCents = null,
                 ),
                 parseCase(
                     name = "FriMi payment",
@@ -475,6 +479,18 @@ class SriLankanBankParserTest {
                     amountCents = 1_000L,
                     merchantRaw = "CORNER SHOP",
                     reportedBalanceCents = 2_000L,
+                ),
+                parseCase(
+                    name = "Cargills debit without a suffix lands on the unassigned account",
+                    body = "Cargills Bank: Your account has been debited LKR 1,250.00 at KEELLS. Avl Bal LKR 8,000.00",
+                    bankCode = "CARGILLS",
+                    accountSuffix = "MAIN",
+                    accountTypeHint = AccountType.SAVINGS,
+                    type = TransactionType.DEBIT,
+                    amountCents = 125_000L,
+                    merchantRaw = "KEELLS",
+                    reportedBalanceCents = 800_000L,
+                    senderId = "CARGILLS",
                 ),
             )
 

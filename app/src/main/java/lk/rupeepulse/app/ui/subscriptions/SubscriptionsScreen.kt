@@ -3,6 +3,7 @@ package lk.rupeepulse.app.ui.subscriptions
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,6 +68,9 @@ data class RenewalUi(
     val cycleLabel: String,
     val overdue: Boolean,
     val installmentsLeft: Int? = null,
+    val active: Boolean = true,
+    val reminderLeadDays: Int = 2,
+    val trialLabel: String? = null,
 )
 
 data class SubscriptionsUiState(
@@ -79,7 +83,7 @@ class SubscriptionsViewModel
     @Inject
     constructor(
         recurringItemDao: RecurringItemDao,
-        clock: AppClock,
+        private val clock: AppClock,
     ) : ViewModel() {
         private val recurringDao = recurringItemDao
 
@@ -91,9 +95,32 @@ class SubscriptionsViewModel
             viewModelScope.launch { recurringDao.setRemainingInstallments(id, remaining) }
         }
 
+        fun setActive(
+            id: Long,
+            active: Boolean,
+        ) {
+            viewModelScope.launch { recurringDao.setActive(id, active) }
+        }
+
+        fun setLeadDays(
+            id: Long,
+            days: Int,
+        ) {
+            viewModelScope.launch { recurringDao.setReminderLeadDays(id, days.coerceIn(MIN_LEAD_DAYS, MAX_LEAD_DAYS)) }
+        }
+
+        fun setTrialDays(
+            id: Long,
+            days: Int?,
+        ) {
+            val ends =
+                days?.let { clock.now() + it.toLong() * DAY_MILLIS }
+            viewModelScope.launch { recurringDao.setTrialEndsAt(id, ends) }
+        }
+
         val uiState: StateFlow<SubscriptionsUiState> =
             combine(
-                recurringItemDao.observeUpcoming(),
+                recurringItemDao.observeAll(),
                 recurringItemDao.observeMonthlyCommitmentCents(),
             ) { items, monthly ->
                 val now = clock.now()
@@ -101,7 +128,7 @@ class SubscriptionsViewModel
                     monthlyCents = monthly,
                     renewals =
                         items.map { item ->
-                            val label = dueInLabel(now, item.nextDueTimestamp)
+                            val label = if (item.isActive) dueInLabel(now, item.nextDueTimestamp) else "Paused"
                             RenewalUi(
                                 id = item.id,
                                 merchant = item.merchantClean,
@@ -115,8 +142,14 @@ class SubscriptionsViewModel
                                     } else {
                                         "Every ${item.billingCycleDays} days"
                                     },
-                                overdue = label == "Overdue",
+                                overdue = item.isActive && label == "Overdue",
                                 installmentsLeft = item.remainingInstallments,
+                                active = item.isActive,
+                                reminderLeadDays = item.reminderLeadDays,
+                                trialLabel =
+                                    item.trialEndsAt?.let { ends ->
+                                        "Trial ${dueInLabel(now, ends).lowercase()}"
+                                    },
                             )
                         },
                 )
@@ -149,36 +182,51 @@ fun SubscriptionsScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        SubscriptionsBody(state = state, padding = padding, viewModel = viewModel)
+    }
+}
+
+@Composable
+private fun SubscriptionsBody(
+    state: SubscriptionsUiState,
+    padding: PaddingValues,
+    viewModel: SubscriptionsViewModel,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = SurfaceCard,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, Hairline),
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = SurfaceCard,
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, Hairline),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Monthly Fixed Bills", style = MaterialTheme.typography.titleMedium, color = SecondaryText)
-                    Text(lkr(state.monthlyCents), style = MoneyAmountStyle, color = PrimaryText)
-                }
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Monthly Fixed Bills", style = MaterialTheme.typography.titleMedium, color = SecondaryText)
+                Text(lkr(state.monthlyCents), style = MoneyAmountStyle, color = PrimaryText)
             }
-            if (state.renewals.isEmpty()) {
-                OledEmptyState(
-                    illustration = { EmptySubscriptionsIllustration() },
-                    title = "No recurring bills yet",
-                    subtitle = "A merchant that repeats about every month or week will show up here.",
-                )
-            }
-            state.renewals.forEach { renewal ->
-                RenewalCard(renewal, onRemaining = { viewModel.setRemaining(renewal.id, it) })
-            }
+        }
+        if (state.renewals.isEmpty()) {
+            OledEmptyState(
+                illustration = { EmptySubscriptionsIllustration() },
+                title = "No recurring bills yet",
+                subtitle = "A merchant that repeats about every month or week will show up here.",
+            )
+        }
+        state.renewals.forEach { renewal ->
+            RenewalCard(
+                renewal,
+                onRemaining = { viewModel.setRemaining(renewal.id, it) },
+                onPause = { viewModel.setActive(renewal.id, !renewal.active) },
+                onLead = { viewModel.setLeadDays(renewal.id, it) },
+                onTrial = { viewModel.setTrialDays(renewal.id, it) },
+            )
         }
     }
 }
@@ -187,6 +235,9 @@ fun SubscriptionsScreen(
 internal fun RenewalCard(
     renewal: RenewalUi,
     onRemaining: (String) -> Unit = {},
+    onPause: () -> Unit = {},
+    onLead: (Int) -> Unit = {},
+    onTrial: (Int?) -> Unit = {},
 ) {
     val badge = if (renewal.overdue) ExpenseRed else TransferBlue
     Surface(
@@ -219,6 +270,7 @@ internal fun RenewalCard(
                 singleLine = true,
             )
             TextButton(onClick = { onRemaining(draft) }) { Text("Save installments", color = PrimaryText) }
+            RenewalControls(renewal, onPause, onLead, onTrial)
             Surface(color = badge.copy(alpha = 0.16f), shape = RoundedCornerShape(999.dp)) {
                 Text(
                     text = renewal.dueLabel,
@@ -230,3 +282,42 @@ internal fun RenewalCard(
         }
     }
 }
+
+@Composable
+private fun RenewalControls(
+    renewal: RenewalUi,
+    onPause: () -> Unit,
+    onLead: (Int) -> Unit,
+    onTrial: (Int?) -> Unit,
+) {
+    renewal.trialLabel?.let { trial ->
+        Text(trial, style = MaterialTheme.typography.labelMedium, color = SecondaryText)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LEAD_DAY_CHOICES.forEach { days ->
+            TextButton(onClick = { onLead(days) }) {
+                Text(
+                    if (renewal.reminderLeadDays == days) "${days}d lead" else "$days d",
+                    color = if (renewal.reminderLeadDays == days) TransferBlue else SecondaryText,
+                )
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { onTrial(TRIAL_DAYS) }) { Text("Trial 7d", color = SecondaryText) }
+        TextButton(onClick = { onTrial(null) }) { Text("No trial", color = SecondaryText) }
+        TextButton(onClick = onPause) {
+            Text(if (renewal.active) "Pause" else "Resume", color = TransferBlue)
+        }
+    }
+}
+
+private const val MIN_LEAD_DAYS = 1
+private const val MAX_LEAD_DAYS = 7
+private const val TRIAL_DAYS = 7
+private const val HOURS_PER_DAY = 24L
+private const val MINUTES_PER_HOUR = 60L
+private const val SECONDS_PER_MINUTE = 60L
+private const val MILLIS_PER_SECOND = 1000L
+private const val DAY_MILLIS = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MILLIS_PER_SECOND
+private val LEAD_DAY_CHOICES = listOf(1, 2, 3, 7)

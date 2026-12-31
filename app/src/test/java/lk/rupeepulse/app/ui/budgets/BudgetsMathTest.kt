@@ -101,6 +101,37 @@ class BudgetsMathTest {
     }
 
     @Test
+    fun `status labels follow remaining room and a paused cap drops out of the total`() {
+        assertEquals("On track", budgetStatusLabel(50_00, 100_00, paused = false))
+        assertEquals("Going low", budgetStatusLabel(80_00, 100_00, paused = false))
+        assertEquals("Fully spent", budgetStatusLabel(100_00, 100_00, paused = false))
+        assertEquals("Over budget", budgetStatusLabel(100_01, 100_00, paused = false))
+        assertEquals("Paused", budgetStatusLabel(10_00, 100_00, paused = true))
+
+        val state =
+            budgetsState(
+                categories =
+                    listOf(
+                        expense("Groceries", 1, 10_000),
+                        expense("Dining", 2, 8_000).copy(isPaused = true),
+                    ),
+                debits =
+                    listOf(
+                        debit(4_000, today, categoryId = 1),
+                        debit(3_000, today, categoryId = 2),
+                    ),
+                today = today,
+                zone = zone,
+                previousDebits = listOf(debit(7_000, today.minusMonths(1), categoryId = 1)),
+            )
+
+        assertEquals(10_000, state.summary.budgetedCents)
+        assertEquals(4_000, state.summary.spentCents)
+        assertEquals("Paused", state.categories.single { it.id == 2L }.statusLabel)
+        assertEquals(7_000, state.categories.single { it.id == 1L }.lastCycleSpentCents)
+    }
+
+    @Test
     fun `cap field round trips whole rupees and paisa`() {
         assertEquals("25000", centsToInput(2_500_000))
         assertEquals("12.40", centsToInput(1_240))

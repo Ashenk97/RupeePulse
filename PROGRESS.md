@@ -6,13 +6,13 @@ Stack that currently builds: AGP 8.9.2, Kotlin 2.1.20, JDK 17, compile/target SD
 
 Latest check, 12 Dec 2026: `gradlew testDebugUnitTest assembleRelease` — **BUILD SUCCESSFUL**. Release minify and resource shrinking are on.
 
-`README.md` documents the air-gap, the bank and rail table, the package layout, and `testDebugUnitTest` / `assembleDebug`.
+`README.md` documents the NTB rate fetch, the bank and rail table, the package layout, and `testDebugUnitTest` / `assembleDebug`.
 
-`scripts/audit.sh` and `scripts/audit.ps1` check the manifest (`INTERNET` only as a `tools:node="remove"` strip, no `READ_SMS` or `RECEIVE_SMS`, `allowBackup="false"`), Android imports under `core/parser/` and `core/domain/search/`, monetary `Double`/`Float` under `core/`, and `TODO`/`FIXME` comments under `app/src/`. A failing check exits non-zero.
+`scripts/audit.sh` and `scripts/audit.ps1` check the manifest (`INTERNET` granted for NTB rates, `ACCESS_NETWORK_STATE` stripped, no `READ_SMS` or `RECEIVE_SMS`, `allowBackup="false"`), Android imports under `core/parser/` and `core/domain/search/`, monetary `Double`/`Float` under `core/`, and `TODO`/`FIXME` comments under `app/src/`. A failing check exits non-zero.
 
-GitHub Actions (`.github/workflows/android-ci.yml`) runs on `push` and `pull_request` to `main`. A shell guardrail rejects a granted `INTERNET` or `READ_SMS` permission, Android imports under `core/parser/`, and `toDouble()` / `toFloat()` money conversions under `core/parser/` and `core/domain/`. The `INTERNET` line with `tools:node="remove"` stays, and the savings-goal ring ratio stays. The job then runs `testDebugUnitTest lintDebug assembleDebug` and uploads the debug APK and the JUnit HTML report.
+GitHub Actions (`.github/workflows/android-ci.yml`) runs on `push` and `pull_request` to `main`. A shell guardrail requires `INTERNET` for the daily NTB rate fetch, rejects `READ_SMS`, Android imports under `core/parser/`, and `toDouble()` / `toFloat()` money conversions under `core/parser/` and `core/domain/`. The job then runs `testDebugUnitTest lintDebug assembleDebug` and uploads the debug APK and the JUnit HTML report.
 
-The manifest strips both `INTERNET` and `ACCESS_NETWORK_STATE`. Cloud backup stays off through `allowBackup="false"` plus extraction rules that exclude every domain (`fullBackupContent` is an XML reference, not the literal `false`). `ClipboardGuard` lives in `core/security/`. Budget pace from 75% through 95% uses `#FBBF24`. NDB, DFCC, Peoples Bank, NSB, and Standard Chartered have live-alert rules, and the generic template still covers leftover standard account SMS. Receipt capture stays in the app. Bill reminders stay on a Hilt entry point.
+The manifest grants `INTERNET` for the 10:00 Asia/Colombo NTB buying-rate fetch and strips `ACCESS_NETWORK_STATE`. Cloud backup stays off through `allowBackup="false"` plus extraction rules that exclude every domain (`fullBackupContent` is an XML reference, not the literal `false`). `ClipboardGuard` lives in `core/security/`. Budget pace from 75% through 95% uses `#FBBF24`. NDB, DFCC, Peoples Bank, NSB, and Standard Chartered have live-alert rules, and the generic template still covers leftover standard account SMS. Receipt capture stays in the app. Bill reminders stay on a Hilt entry point. Add Account accepts an optional nickname, and Accounts & Cards can delete an account after confirmation.
 
 ## Phase 1 — Project, Room ledger, OLED shell
 

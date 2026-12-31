@@ -97,11 +97,16 @@ function Invoke-PermissionCheck {
     $manifest = "app/src/main/AndroidManifest.xml"
     if (-not (Test-Path -LiteralPath $manifest)) {
         Add-Finding "missing $manifest"
-        Write-Result "Zero-internet & permissions" $false "manifest not found"
+        Write-Result "Network & permissions" $false "manifest not found"
         return
     }
     $problems = @()
-    foreach ($name in @("INTERNET", "READ_SMS", "RECEIVE_SMS")) {
+    $internetGranted = @(Test-PermissionGranted "INTERNET" $manifest)
+    if ($internetGranted.Count -eq 0) {
+        $problems += "INTERNET"
+        Add-Finding "${manifest}: android.permission.INTERNET must be granted for the daily NTB rate fetch"
+    }
+    foreach ($name in @("ACCESS_NETWORK_STATE", "READ_SMS", "RECEIVE_SMS")) {
         $granted = @(Test-PermissionGranted $name $manifest)
         if ($granted.Count -gt 0) {
             $problems += $name
@@ -120,9 +125,9 @@ function Invoke-PermissionCheck {
         Add-Finding "${manifest}: allowBackup=`"false`" is missing"
     }
     if ($problems.Count -gt 0) {
-        Write-Result "Zero-internet & permissions" $false ("granted or backup enabled: " + ($problems -join " "))
+        Write-Result "Network & permissions" $false ("permission or backup problem: " + ($problems -join " "))
     } else {
-        Write-Result "Zero-internet & permissions" $true "allowBackup=false; INTERNET stripped; SMS permissions absent"
+        Write-Result "Network & permissions" $true "allowBackup=false; INTERNET granted; ACCESS_NETWORK_STATE stripped; SMS permissions absent"
     }
 }
 

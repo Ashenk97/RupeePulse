@@ -121,7 +121,7 @@ class LedgerEditorTest {
         }
 
     @Test
-    fun `deleting an sms row leaves the reported balance alone`() =
+    fun `deleting an sms row reverses the reported balance when nothing remains`() =
         runTest {
             val savings = accounts.insert(account("COMBANK", "4521", AccountType.SAVINGS, 8_421_050))
             val id =
@@ -145,7 +145,7 @@ class LedgerEditorTest {
                 )
 
             editor.deleteForUndo(id)
-            assertEquals(8_421_050, accounts.getById(savings)!!.balanceCents)
+            assertEquals(8_766_050, accounts.getById(savings)!!.balanceCents)
         }
 
     @Test

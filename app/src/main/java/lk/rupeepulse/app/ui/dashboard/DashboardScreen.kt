@@ -119,6 +119,12 @@ fun DashboardScreen(
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     viewModel.onHostResume(NotificationAccessHelper.isAccessGranted(context))
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -128,7 +134,7 @@ fun DashboardScreen(
         state = state,
         nav = nav,
         onGrantAccess = {
-            if (Build.VERSION.SDK_INT >= 33 &&
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
             ) {

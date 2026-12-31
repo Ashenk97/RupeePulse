@@ -34,7 +34,7 @@ class AmountExpressionTest {
     fun `atm phrases are withdrawals and ordinary purchases are not`() {
         assertTrue(isAtmWithdrawal("ATM WITHDRAWAL"))
         assertTrue(isAtmWithdrawal("cash withdrawal"))
-        assertTrue(isAtmWithdrawal("CDM"))
+        assertFalse(isAtmWithdrawal("CDM"))
         assertFalse(isAtmWithdrawal("POS PURCHASE KEELLS"))
     }
 }

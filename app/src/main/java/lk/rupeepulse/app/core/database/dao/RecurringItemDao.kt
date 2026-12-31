@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import lk.rupeepulse.app.core.database.entity.RecurringItemEntity
 
 @Dao
+@Suppress("TooManyFunctions")
 interface RecurringItemDao {
     @Query(
         """
@@ -18,6 +19,9 @@ interface RecurringItemDao {
         """,
     )
     fun observeUpcoming(): Flow<List<RecurringItemEntity>>
+
+    @Query("SELECT * FROM recurring_items ORDER BY isActive DESC, nextDueTimestamp ASC")
+    fun observeAll(): Flow<List<RecurringItemEntity>>
 
     @Query(
         """
@@ -68,6 +72,15 @@ interface RecurringItemDao {
         targetId: Long,
     )
 
+    @Query("DELETE FROM recurring_items WHERE accountId = :accountId")
+    suspend fun deleteByAccountId(accountId: Long)
+
+    @Query("SELECT * FROM recurring_items")
+    suspend fun getAll(): List<RecurringItemEntity>
+
+    @Query("DELETE FROM recurring_items")
+    suspend fun deleteAll()
+
     @Query(
         """
         UPDATE recurring_items
@@ -79,5 +92,23 @@ interface RecurringItemDao {
     suspend fun setRemainingInstallments(
         id: Long,
         remaining: Int?,
+    )
+
+    @Query("UPDATE recurring_items SET isActive = :active WHERE id = :id")
+    suspend fun setActive(
+        id: Long,
+        active: Boolean,
+    )
+
+    @Query("UPDATE recurring_items SET reminderLeadDays = :days WHERE id = :id")
+    suspend fun setReminderLeadDays(
+        id: Long,
+        days: Int,
+    )
+
+    @Query("UPDATE recurring_items SET trialEndsAt = :trialEndsAt WHERE id = :id")
+    suspend fun setTrialEndsAt(
+        id: Long,
+        trialEndsAt: Long?,
     )
 }

@@ -103,6 +103,10 @@ fun BudgetsScreen(
                 viewModel.updateBudget(category.id, cents)
                 editing = null
             },
+            onPause = { paused ->
+                viewModel.setPaused(category.id, paused)
+                editing = null
+            },
         )
     }
     quickSeed?.let { seed ->
@@ -288,7 +292,7 @@ private fun CategoryBudgetCard(
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
             )
             Text(
-                text = percentLabel(category.pace, category.budgetCents),
+                text = category.statusLabel.ifBlank { percentLabel(category.pace, category.budgetCents) },
                 style = MaterialTheme.typography.labelLarge,
                 color = toneColor(category.pace.tone),
             )
@@ -299,7 +303,8 @@ private fun CategoryBudgetCard(
                 if (category.budgetCents == 0L) {
                     "${lkr(category.spentCents)} spent · tap to set a cap"
                 } else {
-                    "${lkr(category.spentCents)} of ${lkr(category.budgetCents)}"
+                    "${lkr(category.spentCents)} of ${lkr(category.budgetCents)} · " +
+                        percentLabel(category.pace, category.budgetCents)
                 },
             style = MaterialTheme.typography.labelMedium,
             color = SecondaryText,
@@ -384,6 +389,7 @@ private fun BudgetCapDialog(
     category: CategoryBudgetUi,
     onDismiss: () -> Unit,
     onSave: (Long) -> Unit,
+    onPause: (Boolean) -> Unit,
 ) {
     var text by remember(category.id) { mutableStateOf(centsToInput(category.budgetCents)) }
     val cents = parseAmountCents(text)
@@ -398,6 +404,13 @@ private fun BudgetCapDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = SecondaryText,
                 )
+                if (category.lastCycleSpentCents > 0L) {
+                    Text(
+                        "Last cycle ${lkr(category.lastCycleSpentCents)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SecondaryText,
+                    )
+                }
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -407,6 +420,9 @@ private fun BudgetCapDialog(
                     colors = sheetFieldColors(),
                     shape = RoundedCornerShape(16.dp),
                 )
+                TextButton(onClick = { onPause(!category.paused) }) {
+                    Text(if (category.paused) "Resume budget" else "Pause budget", color = AquaCyan)
+                }
             }
         },
         confirmButton = {

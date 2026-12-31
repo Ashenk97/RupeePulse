@@ -57,4 +57,6 @@ data class TransactionEntity(
     val linkedTransferId: Long? = null,
     /** Comma-separated tags such as `#trip,#work`. */
     val tagsCsv: String? = null,
+    /** When true, the debit stays on the ledger but is left out of budget totals. */
+    val excludedFromBudget: Boolean = false,
 )

@@ -116,7 +116,7 @@ class TransactionIngestionRepositoryTest {
             assertTrue(first is IngestionOutcome.Recorded)
             assertTrue(second is IngestionOutcome.Recorded)
             assertEquals(1, accounts.rows.size)
-            assertEquals("FRIMI **MAIN", accounts.rows.single().displayName)
+            assertEquals("FRIMI unassigned", accounts.rows.single().displayName)
             assertEquals(-170_000L, accounts.rows.single().balanceCents)
             assertEquals(2, transactions.rows.size)
             assertTrue(transactions.rows.all { it.reportedBalanceCents == null })
@@ -132,7 +132,7 @@ class TransactionIngestionRepositoryTest {
             val transaction = transactions.rows.single()
             assertEquals("COMBANK **8812", account.displayName)
             assertEquals(AccountType.CREDIT_CARD, account.accountType)
-            assertEquals(14_200_000L, account.balanceCents)
+            assertEquals(-449_700L, account.balanceCents)
             assertEquals(449_700L, transaction.amountCents)
             assertEquals("USD", transaction.originalCurrency)
             assertEquals(1_499L, transaction.originalAmountCents)
@@ -187,8 +187,8 @@ class TransactionIngestionRepositoryTest {
                 RECEIVED_AT + 300_000L,
             )
             assertEquals(7_000_000L, accounts.rows.single { it.bankCode == "COMBANK" }.balanceCents)
-            assertEquals(550_000L, accounts.rows.single { it.accountSuffix == "WALLET" }.balanceCents)
-            assertTrue(transactions.rows.none { it.type == TransactionType.DEBIT })
+            assertEquals(450_000L, accounts.rows.single { it.accountSuffix == "WALLET" }.balanceCents)
+            assertEquals(TransactionType.DEBIT, transactions.rows.last().type)
         }
 
     @Test
@@ -202,7 +202,7 @@ class TransactionIngestionRepositoryTest {
             assertEquals(464_690L, transaction.amountCents)
             assertEquals("USD", transaction.originalCurrency)
             assertEquals(1_499L, transaction.originalAmountCents)
-            assertEquals(14_200_000L, accounts.rows.single().balanceCents)
+            assertEquals(-464_690L, accounts.rows.single().balanceCents)
         }
 
     @Test
@@ -221,6 +221,46 @@ class TransactionIngestionRepositoryTest {
             assertEquals(1, accounts.rows.size)
             assertEquals(1, transactions.rows.size)
             assertEquals(8_421_050L, accounts.rows.single().balanceCents)
+        }
+
+    @Test
+    fun `the same sms body is a duplicate even when the paste time differs`() =
+        runTest {
+            val first = repository.ingestSms("COMBANK", COMBANK_POS, RECEIVED_AT)
+            val duplicate =
+                repository.ingestSms(
+                    "COMBANK",
+                    COMBANK_POS,
+                    RECEIVED_AT + 3_600_000L,
+                    TransactionSource.PASTED,
+                )
+
+            assertTrue(first is IngestionOutcome.Recorded)
+            assertTrue(duplicate is IngestionOutcome.Duplicate)
+            assertEquals(1, transactions.rows.size)
+        }
+
+    @Test
+    fun `a live suffix matches the saved last four`() =
+        runTest {
+            accounts.insert(
+                lk.rupeepulse.app.core.database.entity.AccountEntity(
+                    bankCode = "HNB",
+                    displayName = "HNB **0091",
+                    accountSuffix = "0091",
+                    accountType = AccountType.SAVINGS,
+                    balanceCents = 0,
+                ),
+            )
+            repository.ingestSms(
+                "HNB",
+                "LKR 15,000.00 credited to Ac No:01901XXXXX91 on 29/12/26 16:07:44 " +
+                    "Reason:CEFT-PAY Bal:LKR 22,500.00",
+                RECEIVED_AT,
+            )
+            assertEquals(1, accounts.rows.size)
+            assertEquals("0091", accounts.rows.single().accountSuffix)
+            assertEquals(2_250_000L, accounts.rows.single().balanceCents)
         }
 
     @Test
@@ -463,6 +503,14 @@ internal class FakeCategoryDao : CategoryDao {
         val index = rows.indexOfFirst { it.id == id }
         rows[index] = rows[index].copy(monthlyBudgetCents = monthlyBudgetCents)
     }
+
+    override suspend fun setPaused(
+        id: Long,
+        paused: Boolean,
+    ) {
+        val index = rows.indexOfFirst { it.id == id }
+        rows[index] = rows[index].copy(isPaused = paused)
+    }
 }
 
 internal class FakeTransactionDao : TransactionDao {
@@ -494,6 +542,7 @@ internal class FakeTransactionDao : TransactionDao {
             rows
                 .filter { transaction ->
                     transaction.type == TransactionType.DEBIT &&
+                        !transaction.excludedFromBudget &&
                         transaction.timestamp in startInclusive until endExclusive
                 }.map { transaction ->
                     MonthlyDebit(
@@ -545,6 +594,14 @@ internal class FakeTransactionDao : TransactionDao {
 
     override suspend fun existsByRawBody(rawBody: String): Boolean = rows.any { it.rawBody == rawBody }
 
+    override suspend fun findByRawBody(rawBody: String): TransactionEntity? = rows.find { it.rawBody == rawBody }
+
+    override suspend fun latestReportedBalance(accountId: Long): Long? =
+        rows
+            .filter { it.accountId == accountId && it.reportedBalanceCents != null }
+            .maxWithOrNull(compareBy<TransactionEntity> { it.timestamp }.thenBy { it.id })
+            ?.reportedBalanceCents
+
     override suspend fun findUncategorized(fallbackCategoryIds: List<Long>): List<TransactionEntity> =
         rows.filter { it.categoryId == null || it.categoryId in fallbackCategoryIds }
 
@@ -593,6 +650,14 @@ internal class FakeTransactionDao : TransactionDao {
         rows[index] = rows[index].copy(tagsCsv = tagsCsv)
     }
 
+    override suspend fun setExcludedFromBudget(
+        id: Long,
+        excluded: Boolean,
+    ) {
+        val index = rows.indexOfFirst { it.id == id }
+        rows[index] = rows[index].copy(excludedFromBudget = excluded)
+    }
+
     override suspend fun findTransferCandidates(
         accountId: Long,
         amountCents: Long,
@@ -632,6 +697,16 @@ internal class FakeTransactionDao : TransactionDao {
         rows.replaceAll { transaction ->
             if (transaction.counterAccountId == sourceId) transaction.copy(counterAccountId = targetId) else transaction
         }
+    }
+
+    override suspend fun clearCounterAccount(accountId: Long) {
+        rows.replaceAll { transaction ->
+            if (transaction.counterAccountId == accountId) transaction.copy(counterAccountId = null) else transaction
+        }
+    }
+
+    override suspend fun deleteByAccountId(accountId: Long) {
+        rows.removeAll { it.accountId == accountId }
     }
 
     override suspend fun deleteById(id: Long) {
@@ -743,6 +818,16 @@ internal class FakeRecurringItemDao : RecurringItemDao {
         }
     }
 
+    override suspend fun deleteByAccountId(accountId: Long) {
+        rows.removeAll { it.accountId == accountId }
+    }
+
+    override suspend fun getAll(): List<RecurringItemEntity> = rows.toList()
+
+    override suspend fun deleteAll() {
+        rows.clear()
+    }
+
     override suspend fun setRemainingInstallments(
         id: Long,
         remaining: Int?,
@@ -751,5 +836,32 @@ internal class FakeRecurringItemDao : RecurringItemDao {
         if (index < 0) return
         val active = if (remaining == 0) false else rows[index].isActive
         rows[index] = rows[index].copy(remainingInstallments = remaining, isActive = active)
+    }
+
+    override fun observeAll(): Flow<List<RecurringItemEntity>> =
+        flowOf(rows.sortedWith(compareByDescending<RecurringItemEntity> { it.isActive }.thenBy { it.nextDueTimestamp }))
+
+    override suspend fun setActive(
+        id: Long,
+        active: Boolean,
+    ) {
+        val index = rows.indexOfFirst { it.id == id }
+        if (index >= 0) rows[index] = rows[index].copy(isActive = active)
+    }
+
+    override suspend fun setReminderLeadDays(
+        id: Long,
+        days: Int,
+    ) {
+        val index = rows.indexOfFirst { it.id == id }
+        if (index >= 0) rows[index] = rows[index].copy(reminderLeadDays = days)
+    }
+
+    override suspend fun setTrialEndsAt(
+        id: Long,
+        trialEndsAt: Long?,
+    ) {
+        val index = rows.indexOfFirst { it.id == id }
+        if (index >= 0) rows[index] = rows[index].copy(trialEndsAt = trialEndsAt)
     }
 }

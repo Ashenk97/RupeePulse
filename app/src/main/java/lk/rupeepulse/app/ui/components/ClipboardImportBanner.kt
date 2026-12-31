@@ -31,6 +31,7 @@ import lk.rupeepulse.app.core.domain.PasteSmsUseCase
 import lk.rupeepulse.app.core.theme.IncomeGreen
 import lk.rupeepulse.app.core.theme.PrimaryText
 import lk.rupeepulse.app.core.theme.SurfaceCard
+import lk.rupeepulse.app.ui.format.LocalHideBalances
 import lk.rupeepulse.app.ui.format.formatLkr
 import javax.inject.Inject
 
@@ -93,6 +94,7 @@ fun ClipboardImportBanner(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val current = offer ?: return
+    val hidden = LocalHideBalances.current
     Surface(
         modifier = modifier.clickable(onClick = viewModel::import),
         color = SurfaceCard,
@@ -100,7 +102,7 @@ fun ClipboardImportBanner(
         border = BorderStroke(1.dp, IncomeGreen),
     ) {
         Text(
-            text = "Bank SMS detected in clipboard — Import ${formatLkr(current.amountCents)}?",
+            text = "Bank SMS detected in clipboard — Import ${formatLkr(current.amountCents, hidden = hidden)}?",
             color = PrimaryText,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import lk.rupeepulse.app.core.database.DatabaseSeeder
 import lk.rupeepulse.app.core.database.dao.AccountDao
 import lk.rupeepulse.app.core.database.dao.CategoryDao
 import lk.rupeepulse.app.core.database.dao.MerchantRuleDao
@@ -16,10 +17,13 @@ import lk.rupeepulse.app.core.database.entity.AccountEntity
 import lk.rupeepulse.app.core.database.entity.CategoryEntity
 import lk.rupeepulse.app.core.database.entity.MerchantRuleEntity
 import lk.rupeepulse.app.core.database.model.AccountType
+import lk.rupeepulse.app.core.domain.AccountMaintenanceUseCase
 import lk.rupeepulse.app.core.domain.ExchangeRateStore
 import lk.rupeepulse.app.core.domain.FxDefaults
 import lk.rupeepulse.app.core.domain.IngestionOutcome
 import lk.rupeepulse.app.core.domain.TransactionIngestionRepository
+import lk.rupeepulse.app.core.fx.LankaRatesParseException
+import lk.rupeepulse.app.core.fx.NtbRateUpdater
 import lk.rupeepulse.app.core.security.BackupExportManager
 import lk.rupeepulse.app.core.security.BackupFormatException
 import lk.rupeepulse.app.core.security.DEFAULT_LOCK_GRACE_MINUTES
@@ -28,18 +32,31 @@ import lk.rupeepulse.app.core.security.KeystoreBacking
 import lk.rupeepulse.app.core.security.PrivacyPreferences
 import lk.rupeepulse.app.core.time.AppClock
 import lk.rupeepulse.app.debug.BankSmsPreset
+import java.io.IOException
 import java.math.BigDecimal
 import javax.inject.Inject
 
 data class SettingsAccount(
     val id: Long,
     val displayName: String,
+    val bankCode: String,
     val type: AccountType,
     val balanceCents: Long,
     val creditLimitCents: Long?,
     val archived: Boolean,
     val statementDayOfMonth: Int? = null,
     val dueDayOfMonth: Int? = null,
+)
+
+data class AccountEdit(
+    val id: Long,
+    val displayName: String,
+    val balanceCents: Long,
+    val creditLimitCents: Long?,
+    val archived: Boolean,
+    val statementDay: Int?,
+    val dueDay: Int?,
+    val accountType: AccountType,
 )
 
 data class SettingsRule(
@@ -67,6 +84,7 @@ data class SettingsUiState(
     val frostedDaylight: Boolean = false,
     val lockGraceMinutes: Int = DEFAULT_LOCK_GRACE_MINUTES,
     val rates: Map<String, String> = emptyMap(),
+    val ratesUpdatedAt: Long? = null,
     val notice: String? = null,
 )
 
@@ -83,8 +101,11 @@ class SettingsViewModel
         private val keys: DatabaseKeyManager,
         private val ingestion: TransactionIngestionRepository,
         private val clock: AppClock,
+        private val accounts: AccountMaintenanceUseCase,
+        private val ntbRates: NtbRateUpdater,
     ) : ViewModel() {
         private val rateText = MutableStateFlow<Map<String, String>>(emptyMap())
+        private val ratesUpdatedAt = MutableStateFlow<Long?>(null)
         private val notice = MutableStateFlow<String?>(null)
 
         val uiState: StateFlow<SettingsUiState> =
@@ -104,9 +125,10 @@ class SettingsViewModel
                 ) { biometric, hidden, grace, daylight ->
                     PrivacyBits(biometric, hidden, grace, daylight)
                 },
-                rateText,
-                notice,
-            ) { lists, privacyBits, fx, message ->
+                combine(rateText, ratesUpdatedAt, notice) { fx, updatedAt, message ->
+                    RateBits(fx, updatedAt, message)
+                },
+            ) { lists, privacyBits, rateBits ->
                 val names = lists.categories.associate { it.id to it.name }
                 SettingsUiState(
                     categories =
@@ -124,6 +146,7 @@ class SettingsViewModel
                             SettingsAccount(
                                 id = account.id,
                                 displayName = account.displayName,
+                                bankCode = account.bankCode,
                                 type = account.accountType,
                                 balanceCents = account.balanceCents,
                                 creditLimitCents = account.creditLimitCents,
@@ -146,18 +169,14 @@ class SettingsViewModel
                     hideBalances = privacyBits.hidden,
                     frostedDaylight = privacyBits.daylight,
                     lockGraceMinutes = privacyBits.graceMinutes,
-                    rates = fx,
-                    notice = message,
+                    rates = rateBits.rates,
+                    ratesUpdatedAt = rateBits.updatedAt,
+                    notice = rateBits.notice,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
         init {
-            viewModelScope.launch {
-                rateText.value =
-                    FxDefaults.rates.keys.associateWith { code ->
-                        rates.lkrPerUnit(code).toPlainString()
-                    }
-            }
+            viewModelScope.launch { reloadRates() }
         }
 
         fun keystoreBacking(): KeystoreBacking = keys.keystoreBacking()
@@ -178,42 +197,46 @@ class SettingsViewModel
             viewModelScope.launch { privacy.setLockGraceMinutes(minutes) }
         }
 
-        fun saveAccount(
-            id: Long,
-            displayName: String,
-            balanceCents: Long,
-            creditLimitCents: Long?,
-            archived: Boolean,
-            statementDay: Int?,
-            dueDay: Int?,
-        ) {
-            val name = displayName.trim()
+        fun saveAccount(edit: AccountEdit) {
+            val name = edit.displayName.trim()
             if (name.isEmpty()) return
             viewModelScope.launch {
-                val current = accountDao.getById(id) ?: return@launch
+                val current = accountDao.getById(edit.id) ?: return@launch
+                val type =
+                    if (current.bankCode == DatabaseSeeder.CASH_WALLET_BANK) {
+                        current.accountType
+                    } else {
+                        edit.accountType
+                    }
                 accountDao.update(
                     current.copy(
                         displayName = name,
-                        balanceCents = balanceCents,
+                        accountType = type,
+                        balanceCents = edit.balanceCents,
                         creditLimitCents =
-                            if (current.accountType == AccountType.CREDIT_CARD) {
-                                creditLimitCents
+                            if (type == AccountType.CREDIT_CARD) {
+                                edit.creditLimitCents
                             } else {
                                 null
                             },
                         statementDayOfMonth =
-                            if (current.accountType == AccountType.CREDIT_CARD) {
-                                statementDay?.takeIf { it in 1..28 }
+                            if (type == AccountType.CREDIT_CARD) {
+                                edit.statementDay?.takeIf { it in 1..28 }
                             } else {
                                 null
                             },
                         dueDayOfMonth =
-                            if (current.accountType == AccountType.CREDIT_CARD) {
-                                dueDay?.takeIf { it in 1..28 }
+                            if (type == AccountType.CREDIT_CARD) {
+                                edit.dueDay?.takeIf { it in 1..28 }
                             } else {
                                 null
                             },
-                        isArchived = archived,
+                        isArchived =
+                            if (current.bankCode == DatabaseSeeder.CASH_WALLET_BANK) {
+                                false
+                            } else {
+                                edit.archived
+                            },
                     ),
                 )
             }
@@ -267,6 +290,42 @@ class SettingsViewModel
             }
         }
 
+        fun refreshNtbRates() {
+            viewModelScope.launch {
+                notice.value = "Updating NTB buying rates…"
+                try {
+                    ntbRates.refresh()
+                    reloadRates()
+                    notice.value = "NTB buying rates updated"
+                } catch (_: IOException) {
+                    notice.value = "Could not update NTB rates"
+                } catch (_: LankaRatesParseException) {
+                    notice.value = "Could not update NTB rates"
+                }
+            }
+        }
+
+        fun deleteAccount(id: Long) {
+            viewModelScope.launch {
+                try {
+                    accounts.deleteAccount(id)
+                    notice.value = "Account deleted"
+                } catch (error: IllegalArgumentException) {
+                    notice.value = error.message ?: "Could not delete account"
+                } catch (error: IllegalStateException) {
+                    notice.value = error.message ?: "Could not delete account"
+                }
+            }
+        }
+
+        private suspend fun reloadRates() {
+            rateText.value =
+                FxDefaults.rates.keys.associateWith { code ->
+                    rates.lkrPerUnit(code).toPlainString()
+                }
+            ratesUpdatedAt.value = ntbRates.lastUpdatedAt()
+        }
+
         suspend fun exportAllCsv(): String = backup.exportCsv()
 
         suspend fun exportBackup(): String = backup.exportBackup()
@@ -308,6 +367,12 @@ private data class PrivacyBits(
     val hidden: Boolean,
     val graceMinutes: Int,
     val daylight: Boolean,
+)
+
+private data class RateBits(
+    val rates: Map<String, String>,
+    val updatedAt: Long?,
+    val notice: String?,
 )
 
 private fun String.toBigDecimalOrNull(): BigDecimal? =

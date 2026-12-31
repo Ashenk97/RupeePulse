@@ -73,6 +73,12 @@ interface SplitDao {
         endExclusive: Long,
     ): Flow<Long>
 
+    @Query("SELECT * FROM split_entries")
+    suspend fun getAll(): List<SplitEntryEntity>
+
+    @Query("DELETE FROM split_entries")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM split_entries WHERE transactionId = :transactionId ORDER BY id ASC")
     suspend fun forTransaction(transactionId: Long): List<SplitEntryEntity>
 

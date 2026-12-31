@@ -12,4 +12,6 @@ data class CategoryEntity(
     /** Monthly budget in cents. Zero means no budget is set. */
     val monthlyBudgetCents: Long,
     val isIncomeCategory: Boolean,
+    /** Paused caps stay visible and keep their amount, but drop out of the cycle total. */
+    val isPaused: Boolean = false,
 )

@@ -5,14 +5,21 @@ import kotlinx.serialization.json.Json
 import lk.rupeepulse.app.core.database.dao.AccountDao
 import lk.rupeepulse.app.core.database.dao.CategoryDao
 import lk.rupeepulse.app.core.database.dao.MerchantRuleDao
+import lk.rupeepulse.app.core.database.dao.RecurringItemDao
+import lk.rupeepulse.app.core.database.dao.SavingsGoalDao
+import lk.rupeepulse.app.core.database.dao.SplitDao
 import lk.rupeepulse.app.core.database.dao.TransactionDao
 import lk.rupeepulse.app.core.database.entity.AccountEntity
 import lk.rupeepulse.app.core.database.entity.CategoryEntity
 import lk.rupeepulse.app.core.database.entity.MerchantRuleEntity
+import lk.rupeepulse.app.core.database.entity.RecurringItemEntity
+import lk.rupeepulse.app.core.database.entity.SavingsGoalEntity
+import lk.rupeepulse.app.core.database.entity.SplitEntryEntity
 import lk.rupeepulse.app.core.database.entity.TransactionEntity
 import lk.rupeepulse.app.core.database.model.AccountType
 import lk.rupeepulse.app.core.database.model.TransactionSource
 import lk.rupeepulse.app.core.database.model.TransactionType
+import lk.rupeepulse.app.core.domain.ExchangeRateStore
 import lk.rupeepulse.app.core.domain.TransactionRunner
 import lk.rupeepulse.app.core.time.AppClock
 import java.time.Instant
@@ -22,7 +29,7 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-const val BACKUP_VERSION: Int = 1
+const val BACKUP_VERSION: Int = 2
 
 data class TransactionExportFilter(
     val query: String = "",
@@ -44,6 +51,10 @@ data class LedgerBackup(
     val categories: List<BackupCategory>,
     val merchantRules: List<BackupRule>,
     val transactions: List<BackupTransaction>,
+    val recurringItems: List<BackupRecurring> = emptyList(),
+    val splits: List<BackupSplit> = emptyList(),
+    val goals: List<BackupGoal> = emptyList(),
+    val fxRates: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -70,6 +81,7 @@ data class BackupCategory(
     val colorHex: String,
     val monthlyBudgetCents: Long,
     val isIncomeCategory: Boolean,
+    val isPaused: Boolean = false,
 )
 
 @Serializable
@@ -102,19 +114,80 @@ data class BackupTransaction(
     val receiptImagePath: String? = null,
     val linkedTransferId: Long? = null,
     val tagsCsv: String? = null,
+    val excludedFromBudget: Boolean = false,
 )
+
+@Serializable
+data class BackupRecurring(
+    val id: Long,
+    val merchantClean: String,
+    val merchantKeyword: String,
+    val accountId: Long,
+    val categoryId: Long? = null,
+    val expectedAmountCents: Long,
+    val billingCycleDays: Int = 30,
+    val lastPaidTimestamp: Long,
+    val nextDueTimestamp: Long,
+    val isAutoDetected: Boolean,
+    val isActive: Boolean,
+    val remainingInstallments: Int? = null,
+    val reminderLeadDays: Int = 2,
+    val trialEndsAt: Long? = null,
+)
+
+@Serializable
+data class BackupSplit(
+    val id: Long,
+    val transactionId: Long,
+    val personName: String,
+    val owedAmountCents: Long,
+    val isSettled: Boolean = false,
+    val settledTransactionId: Long? = null,
+    val settledAt: Long? = null,
+)
+
+@Serializable
+data class BackupGoal(
+    val id: Long,
+    val title: String,
+    val iconName: String,
+    val colorHex: String,
+    val targetAmountCents: Long,
+    val savedAmountCents: Long,
+    val targetDateMillis: Long? = null,
+    val linkedAccountId: Long? = null,
+)
+
+data class BackupStores
+    @Inject
+    constructor(
+        val accountDao: AccountDao,
+        val categoryDao: CategoryDao,
+        val merchantRuleDao: MerchantRuleDao,
+        val transactionDao: TransactionDao,
+        val recurringItemDao: RecurringItemDao,
+        val splitDao: SplitDao,
+        val savingsGoalDao: SavingsGoalDao,
+        val exchangeRateStore: ExchangeRateStore,
+    )
 
 @Singleton
 class BackupExportManager
     @Inject
     constructor(
-        private val accountDao: AccountDao,
-        private val categoryDao: CategoryDao,
-        private val merchantRuleDao: MerchantRuleDao,
-        private val transactionDao: TransactionDao,
+        private val stores: BackupStores,
         private val transactionRunner: TransactionRunner,
         private val clock: AppClock,
     ) {
+        private val accountDao get() = stores.accountDao
+        private val categoryDao get() = stores.categoryDao
+        private val merchantRuleDao get() = stores.merchantRuleDao
+        private val transactionDao get() = stores.transactionDao
+        private val recurringItemDao get() = stores.recurringItemDao
+        private val splitDao get() = stores.splitDao
+        private val savingsGoalDao get() = stores.savingsGoalDao
+        private val exchangeRateStore get() = stores.exchangeRateStore
+
         suspend fun exportCsv(filter: TransactionExportFilter = TransactionExportFilter()): String {
             val accounts = accountDao.getAll().associateBy { it.id }
             val categories = categoryDao.getAll().associateBy { it.id }
@@ -131,6 +204,10 @@ class BackupExportManager
                     categories = categoryDao.getAll().map { it.toBackup() },
                     merchantRules = merchantRuleDao.getAll().map { it.toBackup() },
                     transactions = transactionDao.getAll().map { it.toBackup() },
+                    recurringItems = recurringItemDao.getAll().map { it.toBackup() },
+                    splits = splitDao.getAll().map { it.toBackup() },
+                    goals = savingsGoalDao.getAll().map { it.toBackup() },
+                    fxRates = exchangeRateStore.snapshot(),
                 )
             return json.encodeToString(LedgerBackup.serializer(), backup)
         }
@@ -138,6 +215,9 @@ class BackupExportManager
         suspend fun restore(raw: String) {
             val backup = decodeBackup(raw)
             transactionRunner.inTransaction {
+                splitDao.deleteAll()
+                savingsGoalDao.deleteAll()
+                recurringItemDao.deleteAll()
                 transactionDao.deleteAll()
                 merchantRuleDao.deleteAll()
                 accountDao.deleteAll()
@@ -146,6 +226,13 @@ class BackupExportManager
                 backup.accounts.forEach { accountDao.insert(it.toEntity()) }
                 backup.merchantRules.forEach { merchantRuleDao.insert(it.toEntity()) }
                 backup.transactions.forEach { transactionDao.insert(it.toEntity()) }
+                backup.recurringItems.forEach { recurringItemDao.insert(it.toEntity()) }
+                backup.splits.forEach { splitDao.insert(it.toEntity()) }
+                backup.goals.forEach { savingsGoalDao.insert(it.toEntity()) }
+            }
+            backup.fxRates.forEach { (code, value) ->
+                val rate = value.toBigDecimalOrNull() ?: return@forEach
+                if (rate.signum() > 0) exchangeRateStore.updateRate(code, rate)
             }
         }
     }
@@ -157,7 +244,7 @@ internal fun decodeBackup(raw: String): LedgerBackup {
         } catch (_: Exception) {
             throw BackupFormatException("That file isn't a RupeePulse backup")
         }
-    if (backup.version != BACKUP_VERSION) {
+    if (backup.version !in 1..BACKUP_VERSION) {
         throw BackupFormatException("This backup is from a newer RupeePulse")
     }
     return backup
@@ -267,6 +354,7 @@ private fun CategoryEntity.toBackup() =
         colorHex = colorHex,
         monthlyBudgetCents = monthlyBudgetCents,
         isIncomeCategory = isIncomeCategory,
+        isPaused = isPaused,
     )
 
 private fun BackupCategory.toEntity() =
@@ -277,6 +365,7 @@ private fun BackupCategory.toEntity() =
         colorHex = colorHex,
         monthlyBudgetCents = monthlyBudgetCents,
         isIncomeCategory = isIncomeCategory,
+        isPaused = isPaused,
     )
 
 private fun MerchantRuleEntity.toBackup() =
@@ -318,6 +407,7 @@ private fun TransactionEntity.toBackup() =
         receiptImagePath = receiptImagePath,
         linkedTransferId = linkedTransferId,
         tagsCsv = tagsCsv,
+        excludedFromBudget = excludedFromBudget,
     )
 
 private fun BackupTransaction.toEntity() =
@@ -341,6 +431,89 @@ private fun BackupTransaction.toEntity() =
         receiptImagePath = receiptImagePath,
         linkedTransferId = linkedTransferId,
         tagsCsv = tagsCsv,
+        excludedFromBudget = excludedFromBudget,
+    )
+
+private fun RecurringItemEntity.toBackup() =
+    BackupRecurring(
+        id = id,
+        merchantClean = merchantClean,
+        merchantKeyword = merchantKeyword,
+        accountId = accountId,
+        categoryId = categoryId,
+        expectedAmountCents = expectedAmountCents,
+        billingCycleDays = billingCycleDays,
+        lastPaidTimestamp = lastPaidTimestamp,
+        nextDueTimestamp = nextDueTimestamp,
+        isAutoDetected = isAutoDetected,
+        isActive = isActive,
+        remainingInstallments = remainingInstallments,
+        reminderLeadDays = reminderLeadDays,
+        trialEndsAt = trialEndsAt,
+    )
+
+private fun BackupRecurring.toEntity() =
+    RecurringItemEntity(
+        id = id,
+        merchantClean = merchantClean,
+        merchantKeyword = merchantKeyword,
+        accountId = accountId,
+        categoryId = categoryId,
+        expectedAmountCents = expectedAmountCents,
+        billingCycleDays = billingCycleDays,
+        lastPaidTimestamp = lastPaidTimestamp,
+        nextDueTimestamp = nextDueTimestamp,
+        isAutoDetected = isAutoDetected,
+        isActive = isActive,
+        remainingInstallments = remainingInstallments,
+        reminderLeadDays = reminderLeadDays,
+        trialEndsAt = trialEndsAt,
+    )
+
+private fun SplitEntryEntity.toBackup() =
+    BackupSplit(
+        id = id,
+        transactionId = transactionId,
+        personName = personName,
+        owedAmountCents = owedAmountCents,
+        isSettled = isSettled,
+        settledTransactionId = settledTransactionId,
+        settledAt = settledAt,
+    )
+
+private fun BackupSplit.toEntity() =
+    SplitEntryEntity(
+        id = id,
+        transactionId = transactionId,
+        personName = personName,
+        owedAmountCents = owedAmountCents,
+        isSettled = isSettled,
+        settledTransactionId = settledTransactionId,
+        settledAt = settledAt,
+    )
+
+private fun SavingsGoalEntity.toBackup() =
+    BackupGoal(
+        id = id,
+        title = title,
+        iconName = iconName,
+        colorHex = colorHex,
+        targetAmountCents = targetAmountCents,
+        savedAmountCents = savedAmountCents,
+        targetDateMillis = targetDateMillis,
+        linkedAccountId = linkedAccountId,
+    )
+
+private fun BackupGoal.toEntity() =
+    SavingsGoalEntity(
+        id = id,
+        title = title,
+        iconName = iconName,
+        colorHex = colorHex,
+        targetAmountCents = targetAmountCents,
+        savedAmountCents = savedAmountCents,
+        targetDateMillis = targetDateMillis,
+        linkedAccountId = linkedAccountId,
     )
 
 private val json =

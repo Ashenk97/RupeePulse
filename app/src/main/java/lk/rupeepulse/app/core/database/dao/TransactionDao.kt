@@ -75,6 +75,7 @@ interface TransactionDao {
         SELECT id AS transactionId, timestamp, amountCents, merchantClean, categoryId
         FROM transactions
         WHERE type = 'DEBIT'
+          AND excludedFromBudget = 0
           AND timestamp >= :startInclusive
           AND timestamp < :endExclusive
         """,
@@ -131,6 +132,19 @@ interface TransactionDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE rawBody = :rawBody)")
     suspend fun existsByRawBody(rawBody: String): Boolean
+
+    @Query("SELECT * FROM transactions WHERE rawBody = :rawBody LIMIT 1")
+    suspend fun findByRawBody(rawBody: String): TransactionEntity?
+
+    @Query(
+        """
+        SELECT reportedBalanceCents FROM transactions
+        WHERE accountId = :accountId AND reportedBalanceCents IS NOT NULL
+        ORDER BY timestamp DESC, id DESC
+        LIMIT 1
+        """,
+    )
+    suspend fun latestReportedBalance(accountId: Long): Long?
 
     @Query(
         """
@@ -194,6 +208,12 @@ interface TransactionDao {
         tagsCsv: String?,
     )
 
+    @Query("UPDATE transactions SET excludedFromBudget = :excluded WHERE id = :id")
+    suspend fun setExcludedFromBudget(
+        id: Long,
+        excluded: Boolean,
+    )
+
     @Query(
         """
         SELECT * FROM transactions
@@ -236,6 +256,12 @@ interface TransactionDao {
         sourceId: Long,
         targetId: Long,
     )
+
+    @Query("UPDATE transactions SET counterAccountId = NULL WHERE counterAccountId = :accountId")
+    suspend fun clearCounterAccount(accountId: Long)
+
+    @Query("DELETE FROM transactions WHERE accountId = :accountId")
+    suspend fun deleteByAccountId(accountId: Long)
 
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long)

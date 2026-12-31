@@ -312,7 +312,7 @@
     "amountCents": 499000,
     "currency": "LKR",
     "merchantRaw": "UBER EATS",
-    "reportedBalanceCents": 19501000
+    "reportedBalanceCents": null
   },
   {
     "id": "hnb-card-avail-limit",
@@ -327,7 +327,7 @@
     "amountCents": 215000,
     "currency": "LKR",
     "merchantRaw": "UBER",
-    "reportedBalanceCents": 19286000
+    "reportedBalanceCents": null
   },
   {
     "id": "hnb-debit-missing-balance",
@@ -507,7 +507,7 @@
     "amountCents": 215000,
     "currency": "LKR",
     "merchantRaw": "UBER",
-    "reportedBalanceCents": 4785000
+    "reportedBalanceCents": null
   },
   {
     "id": "ntb-debit-missing-balance",
@@ -627,7 +627,7 @@
     "amountCents": 220000,
     "currency": "LKR",
     "merchantRaw": "KEELLS",
-    "reportedBalanceCents": 8000000
+    "reportedBalanceCents": null
   },
   {
     "id": "ndb-salary",
