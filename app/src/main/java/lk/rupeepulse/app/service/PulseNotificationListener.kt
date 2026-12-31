@@ -4,7 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.service.notification.NotificationListenerService
@@ -67,6 +70,16 @@ class PulseNotificationListener : NotificationListenerService() {
     @Inject lateinit var appClock: AppClock
 
     private val ingestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var unlockRegistered = false
+    private val unlockReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context?,
+                intent: Intent?,
+            ) {
+                scanActiveNotifications()
+            }
+        }
 
     override fun onCreate() {
         super.onCreate()
@@ -74,53 +87,98 @@ class PulseNotificationListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        setUnlockListening(false)
         ingestScope.cancel()
         super.onDestroy()
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        setUnlockListening(true)
         ingestScope.launch { settingsPreferences.markListenerConnected(appClock.now()) }
+        scanActiveNotifications()
+    }
+
+    override fun onListenerDisconnected() {
+        setUnlockListening(false)
+        NotificationAccessHelper.rebindIfGranted(this)
+        super.onListenerDisconnected()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName !in MONITORED_NOTIFICATION_PACKAGES) return
-        if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
-        val extras = sbn.notification.extras
-        val sender =
-            extras
-                .getCharSequence(Notification.EXTRA_TITLE)
-                ?.toString()
-                ?.trim()
-                .orEmpty()
-        val bigText =
-            extras
-                .getCharSequence(Notification.EXTRA_BIG_TEXT)
-                ?.toString()
-                ?.trim()
-                .orEmpty()
-        val text =
-            extras
-                .getCharSequence(Notification.EXTRA_TEXT)
-                ?.toString()
-                ?.trim()
-                .orEmpty()
-        val body = bigText.ifEmpty { text }
-        if (sender.isEmpty() || body.isEmpty()) return
-        val postedAt = sbn.postTime
-        ingestScope.launch {
+        val slice = sbn.toSmsSlice()
+        if (slice.isGroupSummary) {
+            scanActiveNotifications(sbn.packageName)
+            return
+        }
+        ingestAlerts(SmsNotificationExtractor.extract(slice))
+    }
+
+    private fun scanActiveNotifications(packageName: String? = null) {
+        val active =
             try {
-                settingsPreferences.markNotificationSeen(postedAt)
-                val outcome = ingestionRepository.ingestSms(sender, body, postedAt)
-                if (outcome is IngestionOutcome.Recorded) {
-                    postLoggedNotification(outcome)
+                activeNotifications
+            } catch (error: SecurityException) {
+                Log.e(TAG, "Active notifications are unavailable", error)
+                return
+            } ?: return
+        active
+            .filter { notification ->
+                notification.packageName in MONITORED_NOTIFICATION_PACKAGES &&
+                    (packageName == null || notification.packageName == packageName)
+            }.forEach { notification ->
+                if (notification.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) {
+                    return@forEach
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Log.e(TAG, "Failed to ingest an SMS notification", error)
+                ingestAlerts(SmsNotificationExtractor.extract(notification.toSmsSlice()))
+            }
+    }
+
+    private fun ingestAlerts(alerts: List<ExtractedSmsAlert>) {
+        alerts.forEach { alert ->
+            if (alert.redacted) {
+                ingestScope.launch {
+                    settingsPreferences.markCaptureIssue(SmsNotificationExtractor.REDACTED_REASON)
+                }
+                return@forEach
+            }
+            if (alert.body.isEmpty()) return@forEach
+            ingestScope.launch {
+                try {
+                    settingsPreferences.markNotificationSeen(alert.timestamp)
+                    settingsPreferences.clearCaptureIssue()
+                    val outcome =
+                        ingestionRepository.ingestSms(
+                            alert.sender,
+                            alert.body,
+                            alert.timestamp,
+                        )
+                    if (outcome is IngestionOutcome.Recorded) {
+                        postLoggedNotification(outcome)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.e(TAG, "Failed to ingest an SMS notification", error)
+                }
             }
         }
+    }
+
+    private fun setUnlockListening(enabled: Boolean) {
+        if (enabled == unlockRegistered) return
+        if (enabled) {
+            val filter = IntentFilter(Intent.ACTION_USER_PRESENT)
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(unlockReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(unlockReceiver, filter)
+            }
+        } else {
+            unregisterReceiver(unlockReceiver)
+        }
+        unlockRegistered = enabled
     }
 
     private fun postLoggedNotification(recorded: IngestionOutcome.Recorded) {

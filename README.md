@@ -34,8 +34,12 @@ Biometric lock prompts on launch and locks again on `ON_STOP`. A shake hides bal
 | Seylan Bank | `SEYLAN` | Debits, credits, QR payments |
 | Nations Trust Bank | `NTB` | POS debits, credits, card available limit |
 | FriMi | `FRIMI` | Wallet debits and credits |
-| DFCC Bank | `DFCC` | Debits, credits, card available limit |
-| National Development Bank | `NDB` | Debits and credits |
+| DFCC Bank | `DFCC` | Account debits and credits, card alerts, outbound transfers |
+| National Development Bank | `NDB` | Account alerts, card debits, card payments |
+| Peoples Bank | `PEOPLES` | Account debits and credits, fund transfers, card payments |
+| National Savings Bank | `NSB` | Account debits and credits |
+| Standard Chartered | `STANCHART` | Credit-card payments |
+| Pan Asia Bank | `PANASIA` | Standard debit and credit alerts |
 | LankaQR | rail | QR merchant payments |
 | CEFT | rail | Interbank transfers |
 

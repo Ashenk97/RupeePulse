@@ -32,6 +32,7 @@ import lk.rupeepulse.app.core.security.LockGate
 import lk.rupeepulse.app.core.security.PrivacyPreferences
 import lk.rupeepulse.app.core.security.ShakeDetector
 import lk.rupeepulse.app.core.theme.RupeePulseTheme
+import lk.rupeepulse.app.service.NotificationAccessHelper
 import lk.rupeepulse.app.service.consumeQuickCalculator
 import lk.rupeepulse.app.ui.format.LocalHideBalances
 import lk.rupeepulse.app.ui.navigation.RupeePulseNavHost
@@ -63,6 +64,7 @@ class MainActivity : FragmentActivity() {
                 override fun onStop(owner: LifecycleOwner) = shake.stop()
             },
         )
+        NotificationAccessHelper.rebindIfGranted(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -130,5 +132,10 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        NotificationAccessHelper.rebindIfGranted(this)
     }
 }

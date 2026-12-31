@@ -14,6 +14,7 @@ import lk.rupeepulse.app.core.domain.BudgetCycleHolder
 import lk.rupeepulse.app.core.security.SettingsEntryPoint
 import lk.rupeepulse.app.service.AutoBackupScheduler
 import lk.rupeepulse.app.service.BillReminderScheduler
+import lk.rupeepulse.app.service.NotificationAccessHelper
 
 @HiltAndroidApp
 class RupeePulseApp :
@@ -23,6 +24,7 @@ class RupeePulseApp :
 
     override fun onCreate() {
         super.onCreate()
+        NotificationAccessHelper.rebindIfGranted(this)
         BillReminderScheduler.schedule(this)
         AutoBackupScheduler.schedule(this)
         val settings = EntryPointAccessors.fromApplication(this, SettingsEntryPoint::class.java).settings()

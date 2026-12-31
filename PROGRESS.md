@@ -12,7 +12,7 @@ Latest check, 12 Dec 2026: `gradlew testDebugUnitTest assembleRelease` — **BUI
 
 GitHub Actions (`.github/workflows/android-ci.yml`) runs on `push` and `pull_request` to `main`. A shell guardrail rejects a granted `INTERNET` or `READ_SMS` permission, Android imports under `core/parser/`, and `toDouble()` / `toFloat()` money conversions under `core/parser/` and `core/domain/`. The `INTERNET` line with `tools:node="remove"` stays, and the savings-goal ring ratio stays. The job then runs `testDebugUnitTest lintDebug assembleDebug` and uploads the debug APK and the JUnit HTML report.
 
-The manifest strips both `INTERNET` and `ACCESS_NETWORK_STATE`. Cloud backup stays off through `allowBackup="false"` plus extraction rules that exclude every domain (`fullBackupContent` is an XML reference, not the literal `false`). `ClipboardGuard` lives in `core/security/`. Budget pace from 75% through 95% uses `#FBBF24`. NDB and DFCC parse through the generic bank rule. Receipt capture stays in the app. Bill reminders stay on a Hilt entry point.
+The manifest strips both `INTERNET` and `ACCESS_NETWORK_STATE`. Cloud backup stays off through `allowBackup="false"` plus extraction rules that exclude every domain (`fullBackupContent` is an XML reference, not the literal `false`). `ClipboardGuard` lives in `core/security/`. Budget pace from 75% through 95% uses `#FBBF24`. NDB, DFCC, Peoples Bank, NSB, and Standard Chartered have live-alert rules, and the generic template still covers leftover standard account SMS. Receipt capture stays in the app. Bill reminders stay on a Hilt entry point.
 
 ## Phase 1 — Project, Room ledger, OLED shell
 
@@ -32,7 +32,7 @@ Pure Kotlin parser. OTP, spam, and failed-payment text is dropped before regex. 
 
 - `core/parser/model/ParseResult.kt`, `ParsedTransaction.kt`
 - `core/parser/util/MoneyParser.kt`, `SmsHasher.kt`, `SmsPreFilter.kt`
-- `core/parser/rules/` for ComBank, Sampath, HNB, BOC, Seylan, NTB, FriMi, plus generic SL templates (`BankCodes` also recognizes NDB and DFCC)
+- `core/parser/rules/` for ComBank, Sampath, HNB, BOC, Seylan, NTB, FriMi, Peoples, NSB, NDB, DFCC, StanChart, plus generic SL templates
 - `app/src/test/resources/sl_bank_sms_corpus.json` and `SmsCorpusFixtures.kt` lock 54 golden alerts, including FX, reversals, `Avail Limit`, and OTP or declined traps
 - `app/src/test/.../SriLankanBankParserTest.kt`
 

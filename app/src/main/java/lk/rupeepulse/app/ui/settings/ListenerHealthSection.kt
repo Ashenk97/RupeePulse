@@ -46,6 +46,7 @@ data class ListenerHealthUi(
     val restricted: Boolean = false,
     val connected: String = "Not yet",
     val seen: String = "Not yet",
+    val captureIssue: String? = null,
 )
 
 @HiltViewModel
@@ -63,6 +64,7 @@ class ListenerHealthViewModel
                     restricted = guard.batteryRestricted(),
                     connected = stamp(notes.listenerConnectedAt),
                     seen = stamp(notes.notificationSeenAt),
+                    captureIssue = notes.lastCaptureIssue,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListenerHealthUi())
 
@@ -99,6 +101,19 @@ fun ListenerHealthSection(viewModel: ListenerHealthViewModel = hiltViewModel()) 
         style = MaterialTheme.typography.labelMedium,
     )
     Text("Last bank alert seen: ${state.seen}", color = SecondaryText, style = MaterialTheme.typography.labelMedium)
+    val captureIssue = state.captureIssue
+    if (!captureIssue.isNullOrBlank()) {
+        Text(
+            captureIssue,
+            color = ExpenseRed,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            "On this phone open Settings, Notifications, Advanced settings, and turn off Suggest actions and replies for notifications. Then send a new bank SMS.",
+            color = SecondaryText,
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
     if (state.restricted) {
         Button(
             onClick = { viewModel.allowBattery(context) },

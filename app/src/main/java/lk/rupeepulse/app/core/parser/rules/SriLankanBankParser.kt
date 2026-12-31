@@ -40,6 +40,11 @@ class SriLankanBankParser(
                 SeylanParserRule,
                 NtbParserRule,
                 FrimiParserRule,
+                PeoplesParserRule,
+                NsbParserRule,
+                NdbParserRule,
+                DfccParserRule,
+                StanChartParserRule,
                 GenericSlBankParserRule,
             )
     }

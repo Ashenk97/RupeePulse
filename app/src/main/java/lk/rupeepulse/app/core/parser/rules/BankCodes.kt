@@ -10,7 +10,13 @@ internal object BankCodes {
     const val FRIMI: String = "FRIMI"
     const val NDB: String = "NDB"
     const val DFCC: String = "DFCC"
+    const val PEOPLES: String = "PEOPLES"
+    const val NSB: String = "NSB"
+    const val STANCHART: String = "STANCHART"
+    const val PANASIA: String = "PANASIA"
     const val UNKNOWN: String = "UNKNOWN"
+    private const val PEOPLESBANK: String = "PEOPLESBANK"
+    private const val NATIONS: String = "NATIONS"
 
     val specificRuleBanks: Set<String> =
         setOf(
@@ -21,10 +27,18 @@ internal object BankCodes {
             SEYLAN,
             NTB,
             FRIMI,
+            PEOPLES,
+            NSB,
+            STANCHART,
         )
 
     private val aliases: List<Pair<String, String>> =
         listOf(
+            STANCHART to STANCHART,
+            PANASIA to PANASIA,
+            PEOPLESBANK to PEOPLES,
+            PEOPLES to PEOPLES,
+            NATIONS to NTB,
             COMBANK to COMBANK,
             SAMPATH to SAMPATH,
             SEYLAN to SEYLAN,
@@ -34,6 +48,7 @@ internal object BankCodes {
             NDB to NDB,
             HNB to HNB,
             BOC to BOC,
+            NSB to NSB,
         ).sortedByDescending { it.first.length }
 
     fun fromContext(

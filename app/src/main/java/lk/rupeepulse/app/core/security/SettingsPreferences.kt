@@ -26,6 +26,7 @@ data class DeviceNotes(
     val notificationSeenAt: Long? = null,
     val lastBackupAt: Long? = null,
     val lastBackupStatus: String? = null,
+    val lastCaptureIssue: String? = null,
 )
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = SETTINGS_DATA_STORE)
@@ -62,6 +63,7 @@ class SettingsPreferences
                     notificationSeenAt = prefs[NOTIFICATION_SEEN]?.let(keys::openString)?.toLongOrNull(),
                     lastBackupAt = prefs[BACKUP_AT]?.let(keys::openString)?.toLongOrNull(),
                     lastBackupStatus = prefs[BACKUP_STATUS]?.let(keys::openString),
+                    lastCaptureIssue = prefs[CAPTURE_ISSUE]?.let(keys::openString),
                 )
             }
 
@@ -71,6 +73,14 @@ class SettingsPreferences
 
         suspend fun markNotificationSeen(at: Long) {
             store.edit { prefs -> prefs[NOTIFICATION_SEEN] = keys.sealString(at.toString()) }
+        }
+
+        suspend fun markCaptureIssue(reason: String) {
+            store.edit { prefs -> prefs[CAPTURE_ISSUE] = keys.sealString(reason) }
+        }
+
+        suspend fun clearCaptureIssue() {
+            store.edit { prefs -> prefs.remove(CAPTURE_ISSUE) }
         }
 
         suspend fun recordBackup(
@@ -89,6 +99,7 @@ class SettingsPreferences
             val NOTIFICATION_SEEN = stringPreferencesKey("last_notification_seen_at")
             val BACKUP_AT = stringPreferencesKey("last_backup_timestamp")
             val BACKUP_STATUS = stringPreferencesKey("last_backup_status")
+            val CAPTURE_ISSUE = stringPreferencesKey("last_capture_issue")
         }
     }
 

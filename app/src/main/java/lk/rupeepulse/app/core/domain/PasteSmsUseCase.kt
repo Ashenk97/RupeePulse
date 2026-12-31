@@ -98,7 +98,7 @@ class PasteSmsUseCase
 
 private val bankSenderHeader =
     Regex(
-        """^(?:from[:\s]+)?(combank|sampath|hnb|boc|seylan|ntb|frimi|ndb|dfcc)(?:[\s:\-]+(?:alert|bank|sms|digital|vishwa))?\s*:?\s*$""",
+        """^(?:from[:\s]+)?(combank|sampath|hnb|boc|seylan|ntb|nations|frimi|ndb|dfcc|peoples(?:bank)?|nsb|stanchart|panasia(?:bank)?)(?:[\s:\-]+(?:alert|alerts|bank|sms|digital|vishwa|card|cards))?\s*:?\s*$""",
         RegexOption.IGNORE_CASE,
     )
 

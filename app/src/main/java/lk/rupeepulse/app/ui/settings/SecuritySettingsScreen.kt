@@ -139,6 +139,8 @@ private fun GraceChips(
 @Composable
 private fun SmsAccessContent(accessGranted: Boolean) {
     val context = LocalContext.current
+    val smsLabel = remember(context) { NotificationAccessHelper.defaultSmsLabel(context) }
+    val smsMonitored = remember(context) { NotificationAccessHelper.defaultSmsIsMonitored(context) }
     Text(
         text = if (accessGranted) "Listener service: enabled" else "Listener service: not enabled",
         style = MaterialTheme.typography.bodyMedium,
@@ -147,12 +149,22 @@ private fun SmsAccessContent(accessGranted: Boolean) {
     Text(
         text =
             if (accessGranted) {
-                "Bank alerts are logged on this device"
+                "Bank alerts are read from Google Messages notifications on this device"
             } else {
                 "RupeePulse is not receiving bank notifications"
             },
         style = MaterialTheme.typography.bodyMedium,
         color = SecondaryText,
+    )
+    Text(
+        text =
+            if (smsMonitored) {
+                "Default SMS app: $smsLabel"
+            } else {
+                "Default SMS app $smsLabel is outside the monitored list"
+            },
+        style = MaterialTheme.typography.labelMedium,
+        color = if (smsMonitored) SecondaryText else ExpenseRed,
     )
     if (!accessGranted) {
         Button(

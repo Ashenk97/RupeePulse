@@ -278,7 +278,7 @@ private fun PermissionCard(
             }
         }
         Text(
-            "RupeePulse can log bank alerts while the screen is off.",
+            "Allow notification access so RupeePulse can read Google Messages bank alerts.",
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
         )
